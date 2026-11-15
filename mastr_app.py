@@ -250,7 +250,7 @@ def render_page(pathname):
 )
 def refresh_import_timestamp(pathname):
     tab = TAB_PATHS.get(pathname, "tab-1-static-table")
-    if tab not in ("tab-2-maps", "tab-5-tile-server"):
+    if tab not in ("tab-2-maps", "tab-3-downloads", "tab-5-tile-server"):
         return "", {"display": "none"}
     return ["Letzter Import: ", import_timestamp_text()], {"display": "block"}
 
