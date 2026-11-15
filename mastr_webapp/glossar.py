@@ -11,7 +11,10 @@ glossar_div = dbc.Container(
             "Glossar",
             className="border-bottom pb-3 mb-3",
         ),
-        dcc.Markdown(id="md-glossar"),
+        html.Div(
+            dcc.Markdown(id="md-glossar"),
+            className="table-responsive",
+        ),
     ],
 )
 

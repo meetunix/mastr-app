@@ -91,51 +91,15 @@
   padding-top: 0.5rem;
 }
 
-/* Markdown of the glossary (glossar.py): long table names wrap, tables
-   and diagrams scroll horizontally on narrow screens instead of widening
-   the page */
-#div-glossar {
-  overflow-wrap: break-word;
-}
-
-#div-glossar table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-  margin-bottom: 1rem;
-  border-collapse: collapse;
-}
-
-#div-glossar th,
-#div-glossar td {
-  padding: 0.25rem 1rem 0.25rem 0;
-  border-bottom: 1px solid #dee2e6;
-  vertical-align: top;
-}
-
-#div-glossar pre {
-  padding: 0.75rem 1rem;
-  background-color: #f8f9fa;
-  border-radius: 0.25rem;
-}
-
-/* the code highlighting of dcc.Markdown adds a second white box */
-#div-glossar pre code {
-  padding: 0;
-  background-color: transparent;
-}
-
-#div-glossar h4 {
-  margin-top: 1.5rem;
-}
-
-/* Markdown of the tile server page (tile_server.py): the attribute table
-   has long field lists, so the cells wrap and the table scrolls on narrow
-   screens instead of widening the page */
+/* Markdown of the glossary and the tile server page: long table names and
+   field lists wrap, tables scroll horizontally on narrow screens instead of
+   widening the page */
+#div-glossar,
 #div-tile-server {
   overflow-wrap: break-word;
 }
 
+#div-glossar table,
 #div-tile-server table {
   width: 100%;
   margin-bottom: 1rem;
@@ -143,6 +107,8 @@
   font-size: 0.9rem;
 }
 
+#div-glossar th,
+#div-glossar td,
 #div-tile-server th,
 #div-tile-server td {
   padding: 0.4rem 0.75rem;
@@ -150,16 +116,46 @@
   vertical-align: top;
 }
 
+#div-glossar th,
 #div-tile-server th {
   background-color: #f8f9fa;
   text-align: left;
   white-space: nowrap;
 }
 
+#div-glossar td,
 #div-tile-server td {
   overflow-wrap: anywhere;
 }
 
+#div-glossar tbody tr:nth-child(even),
 #div-tile-server tbody tr:nth-child(even) {
   background-color: #f8f9fa;
+}
+
+/* inline code: neutral instead of the red Flatly default */
+#div-glossar code,
+#div-tile-server code {
+  color: #212529;
+  background-color: #f1f3f5;
+  padding: 0.1rem 0.25rem;
+  border-radius: 0.2rem;
+}
+
+#div-glossar pre,
+#div-tile-server pre {
+  padding: 0.75rem 1rem;
+  background-color: #f8f9fa;
+  border-radius: 0.25rem;
+}
+
+/* the code highlighting of dcc.Markdown adds a second white box */
+#div-glossar pre code,
+#div-tile-server pre code {
+  padding: 0;
+  background-color: transparent;
+}
+
+#div-glossar h4 {
+  margin-top: 1.5rem;
 }
