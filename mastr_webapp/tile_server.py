@@ -16,7 +16,10 @@ tile_server_div = dbc.Container(
             "Tile-Server",
             className="border-bottom pb-3 mb-3",
         ),
-        dcc.Markdown(id="md-tile-server"),
+        html.Div(
+            dcc.Markdown(id="md-tile-server"),
+            className="table-responsive",
+        ),
     ],
 )
 

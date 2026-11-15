@@ -128,3 +128,38 @@
 #div-glossar h4 {
   margin-top: 1.5rem;
 }
+
+/* Markdown of the tile server page (tile_server.py): the attribute table
+   has long field lists, so the cells wrap and the table scrolls on narrow
+   screens instead of widening the page */
+#div-tile-server {
+  overflow-wrap: break-word;
+}
+
+#div-tile-server table {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+#div-tile-server th,
+#div-tile-server td {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #dee2e6;
+  vertical-align: top;
+}
+
+#div-tile-server th {
+  background-color: #f8f9fa;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#div-tile-server td {
+  overflow-wrap: anywhere;
+}
+
+#div-tile-server tbody tr:nth-child(even) {
+  background-color: #f8f9fa;
+}
