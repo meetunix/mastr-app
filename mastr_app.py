@@ -158,7 +158,6 @@ app.layout = dbc.Container(
                             dbc.NavLink("Tabellen", href="/tabellen", id="nav-tabellen"),
                             dbc.NavLink("Karten", href="/karten", id="nav-karten"),
                             dbc.NavLink("Downloads", href="/download", id="nav-download"),
-                            dbc.NavLink("Glossar", href="/glossar", id="nav-glossar"),
                             dbc.NavLink("Tile-Server", href="/tile-server", id="nav-tile-server"),
                         ],
                         navbar=True,
@@ -173,6 +172,7 @@ app.layout = dbc.Container(
             # the Flatly theme pads the navbar by 1rem
             className="mb-4 py-1",
         ),
+        html.Div(id="import-timestamp", className="text-muted small mb-2", style={"display": "none"}),
         html.Div(id="page-content"),
         dcc.Store(id="welcome-shown", data=False, storage_type="local"),
         welcome_modal,
@@ -185,6 +185,8 @@ app.layout = dbc.Container(
                         "Daten: Marktstammdatenregister der Bundesnetzagentur",
                         " · ",
                         html.A("Impressum", href="/impressum", className="text-decoration-none"),
+                        " · ",
+                        html.A("Glossar", href="/glossar", className="text-decoration-none"),
                         " · ",
                         html.A("Code", href="https://codeberg.org/nachtsieb/mastr-app", className="text-decoration-none"),
                     ],
@@ -223,6 +225,13 @@ TAB_PATHS = {
 }
 
 
+def import_timestamp_text() -> str:
+    try:
+        return datetime.fromisoformat(mastr_static.query_get(IMPORT_TIMESTAMP_URL).strip()).strftime("%d.%m.%Y %H:%M Uhr")
+    except Exception:
+        return "unbekannt"
+
+
 @callback(
     Output("page-content", "children"),
     Input("url", "pathname"),
@@ -234,10 +243,22 @@ def render_page(pathname):
 
 
 @callback(
+    Output("import-timestamp", "children"),
+    Output("import-timestamp", "style"),
+    Input("url", "pathname"),
+    prevent_initial_call=False,
+)
+def refresh_import_timestamp(pathname):
+    tab = TAB_PATHS.get(pathname, "tab-1-static-table")
+    if tab not in ("tab-2-maps", "tab-5-tile-server"):
+        return "", {"display": "none"}
+    return ["Letzter Import: ", import_timestamp_text()], {"display": "block"}
+
+
+@callback(
     Output("nav-tabellen", "active"),
     Output("nav-karten", "active"),
     Output("nav-download", "active"),
-    Output("nav-glossar", "active"),
     Output("nav-tile-server", "active"),
     Input("url", "pathname"),
     prevent_initial_call=False,
@@ -248,7 +269,6 @@ def set_active_nav(pathname):
         tab == "tab-1-static-table",
         tab == "tab-2-maps",
         tab == "tab-3-downloads",
-        tab == "tab-4-glossar",
         tab == "tab-5-tile-server",
     )
 
