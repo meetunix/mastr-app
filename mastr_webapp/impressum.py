@@ -3,6 +3,11 @@ from dash import dcc, html, callback, Input, Output
 from pathlib import Path
 import tomllib
 
+from .places import GEBIETSSTAND
+
+# the Gebietsstand of the Gemeindeverzeichnis follows the place list of the maps page
+GEMEINDEN_STAND_PLACEHOLDER = "{{GEMEINDEN_STAND}}"
+
 impressum_div = dbc.Container(
     id="div-impressum",
     fluid=True,
@@ -31,6 +36,7 @@ def refresh_impressum(pathname):
     except Exception as e:
         print(e)
         impressum = "NA"
+    impressum = impressum.replace(GEMEINDEN_STAND_PLACEHOLDER, GEBIETSSTAND)
     version = _app_version()
     if version:
         impressum += f"\n\n---\n\n**Version:** `{version}`\n"

@@ -5,7 +5,7 @@ description = "Webanwendung zur Suche und zum Download von Marktstammdatenregist
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "dash>=3.0.4",
+    "dash>=4.1.0",
     "dash-bootstrap-components>=1.6.0",
     "pandas>=2.2.3",
     "psycopg-pool>=3.2",

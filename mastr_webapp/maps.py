@@ -1,13 +1,14 @@
 import logging
 import math
+import time
 
 import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.graph_objects as go
-from dash import ALL, Input, Output, Patch, State, callback, dcc, html, no_update
+from dash import ALL, Input, Output, Patch, State, callback, ctx, dcc, html, no_update
 from dash.exceptions import PreventUpdate
 
-from . import database
+from . import database, places
 from .constants import EnergySources
 from .map_fields import as_kw, detail_values, eeg_values, name_column, title_suffix_column, unit_title
 from .strings import MAP_GERMANY, map_sources, map_sources_without_germany, map_states
@@ -86,10 +87,13 @@ def map_statuses(points: pd.DataFrame) -> list[str]:
     return statuses + sorted(set(points["status"]) - set(STATUS_COLORS))
 
 
-def map_figure(points: pd.DataFrame | None = None, revision: str = "") -> go.Figure:
+def map_figure(
+    points: pd.DataFrame | None = None, revision: str = "", view: tuple[dict, float] | None = None
+) -> go.Figure:
     """OpenStreetMap with one trace per operating status (see map_statuses),
     shown and hidden with the legend of map_legend. The first trace marks
-    the selected unit below its point; the click callback moves it."""
+    the selected unit below its point; the click callback moves it. The map
+    shows the given view (center, zoom), by default all points."""
     figure = go.Figure(
         go.Scattermap(
             lat=[],
@@ -122,7 +126,7 @@ def map_figure(points: pd.DataFrame | None = None, revision: str = "") -> go.Fig
                 name=label,
             )
         )
-    center, zoom = map_view(points["lat"], points["lon"])
+    center, zoom = view or map_view(points["lat"], points["lon"])
     figure.update_layout(
         map={"style": "open-street-map", "center": center, "zoom": zoom},
         margin={"l": 0, "r": 0, "t": 0, "b": 0},
@@ -285,6 +289,28 @@ dropdown_map_state = dcc.Dropdown(
     style={"fontSize": "1.15rem"},
 )
 
+# The options follow the typed text (search_places). A selected Gemeinde is
+# cleared right after the map has moved there (sync_selection): with a value,
+# the dropdown would focus it when opened instead of the search field.
+dropdown_map_place = dcc.Dropdown(
+    places.search(None),
+    None,
+    id="dropdown-map-place",
+    placeholder="Gemeinde suchen …",
+    clearable=False,
+    maxHeight=320,
+    labels={
+        "select_all": "Alle auswählen",
+        "deselect_all": "Keine auswählen",
+        "selected_count": "{num_selected} ausgewählt",
+        "search": "Name der Gemeinde",
+        "clear_search": "Suche löschen",
+        "clear_selection": "Auswahl löschen",
+        "no_options_found": "Keine Gemeinde gefunden",
+    },
+    style={"fontSize": "1.15rem"},
+)
+
 page_header = dbc.Row(
     dbc.Col(
         [
@@ -322,11 +348,28 @@ maps_layout = dbc.Container(
                     width="auto",
                     style={"width": "340px", "paddingBottom": "10px", "paddingTop": "10px", "paddingLeft": "0.5rem"},
                 ),
+                dbc.Col(
+                    html.Label(
+                        "Gemeinde:",
+                        className="col-form-label fs-5",
+                        title="Gemeinden aus dem Gemeindeverzeichnis des Statistischen Bundesamtes, ohne Ortsteile",
+                    ),
+                    width="auto",
+                    style={"paddingRight": "0"},
+                ),
+                dbc.Col(
+                    dropdown_map_place,
+                    width="auto",
+                    style={"width": "340px", "paddingBottom": "10px", "paddingTop": "10px", "paddingLeft": "0.5rem"},
+                ),
             ],
             align="center",
         ),
         # database unavailable or being updated
         html.Div(id="map-message", className="mt-2"),
+        # Regionalschlüssel of a Gemeinde in another state: update_map shows it
+        # when it loads the map of that state
+        dcc.Store(id="map-place-target"),
         dbc.Row(
             [
                 dbc.Col(
@@ -401,18 +444,64 @@ def check_selection(source, state) -> None:
         raise PreventUpdate
 
 
+def place_on_map(place: places.Place | None, state: str) -> bool:
+    """Whether the map of the state (or of all of Germany) shows the Gemeinde."""
+    return place is not None and state in (MAP_GERMANY, place.land)
+
+
+def map_revision(source: str, state: str, place: places.Place | None = None) -> str:
+    """uirevision of the map: a new value resets the view (zoom, pan) to the
+    one of the figure, the same value keeps the view of the user. Every move
+    to a Gemeinde gets a new one, also to the same Gemeinde again after the
+    user has moved the map."""
+    return f"{source}|{state}|{place.ars}|{time.time_ns()}" if place else f"{source}|{state}"
+
+
+# A selected Gemeinde moves the map there and is cleared (see
+# dropdown_map_place): on the map of the state (or all of Germany) only the
+# view changes, a Gemeinde in another state selects its state, whose map
+# update_map loads and shows at the Gemeinde (map-place-target). All of
+# Germany is not offered for some energy sources; if it is selected, the
+# first state is selected instead.
 @callback(
     Output("dropdown-map-state", "options"),
     Output("dropdown-map-state", "value"),
+    Output("dropdown-map-place", "value"),
+    Output("map-graph", "figure", allow_duplicate=True),
+    Output("map-place-target", "data", allow_duplicate=True),
     Input("dropdown-map-source", "value"),
+    Input("dropdown-map-place", "value"),
     State("dropdown-map-state", "value"),
+    prevent_initial_call=True,
 )
-def update_state_options(source, state):
-    """All of Germany is not offered for some energy sources; if it is
-    selected, the first state is selected instead."""
-    if state == MAP_GERMANY and source in map_sources_without_germany:
-        state = map_states[0]
-    return state_options(source), state
+def sync_selection(source, place_id, state):
+    if source not in map_sources or state not in map_states:
+        raise PreventUpdate
+    if ctx.triggered_id == "dropdown-map-source":
+        if state == MAP_GERMANY and source in map_sources_without_germany:
+            return state_options(source), map_states[0], no_update, no_update, no_update
+        return state_options(source), no_update, no_update, no_update, no_update
+    place = places.find(place_id)
+    if place is None:
+        raise PreventUpdate
+    if not place_on_map(place, state):
+        return no_update, place.land, None, no_update, place.ars
+    center, zoom = places.view(place)
+    figure = Patch()
+    figure["layout"]["map"]["center"] = center
+    figure["layout"]["map"]["zoom"] = zoom
+    figure["layout"]["uirevision"] = map_revision(source, state, place)
+    return no_update, no_update, None, figure, no_update
+
+
+@callback(
+    Output("dropdown-map-place", "options"),
+    Input("dropdown-map-place", "search_value"),
+    State("dropdown-map-place", "value"),
+    prevent_initial_call=True,
+)
+def search_places(query, place_id):
+    return places.search(query if isinstance(query, str) else None, place_id)
 
 
 COORDINATES_HINT = "Das MaStR veröffentlicht Koordinaten erst ab 30 kW Nettonennleistung."
@@ -429,27 +518,36 @@ def map_caption(shown: int, total: int) -> str | None:
     return None
 
 
-# a new selection replaces the whole figure (the view starts fresh) and the
-# details of the previous selection's unit
+# A new selection replaces the whole figure and the details of the previous
+# selection's unit; the view starts fresh, at the target Gemeinde of
+# sync_selection if there is one. The Gemeinde search is disabled while the
+# map loads: a Gemeinde selected meanwhile would move the old figure, which
+# the new one replaces.
 @callback(
     Output("map-graph", "figure"),
     Output("map-caption", "children"),
     Output("map-unit-details", "children"),
     Output("map-message", "children"),
     Output("map-legend", "children"),
+    Output("map-place-target", "data"),
     Input("dropdown-map-source", "value"),
     Input("dropdown-map-state", "value"),
+    State("map-place-target", "data"),
+    running=[(Output("dropdown-map-place", "disabled"), True, False)],
 )
-def update_map(source, state):
+def update_map(source, state, target):
     check_selection(source, state)
+    place = places.find(target)
+    if not place_on_map(place, state):
+        place = None
     try:
         df, total = fetch_map_units(EnergySources(source), None if state == MAP_GERMANY else state)
     except database.DatabaseUnavailable as e:
         logger.warning("Could not load the units of %s in %s: %s", source, state, e)
-        return map_figure(), None, details_placeholder(), database_alert(e), None
+        return map_figure(), None, details_placeholder(), database_alert(e), None, None
     points = map_points(df, EnergySources(source))
-    figure = map_figure(points, f"{source}|{state}")
-    return figure, map_caption(len(points), total), details_placeholder(), None, map_legend(points, total)
+    figure = map_figure(points, map_revision(source, state, place), places.view(place) if place else None)
+    return figure, map_caption(len(points), total), details_placeholder(), None, map_legend(points, total), None
 
 
 # a click on a status in the legend hides or shows its units; the legend is

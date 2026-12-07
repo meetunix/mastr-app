@@ -46,6 +46,21 @@ Die Links „Auf OpenStreetMap ansehen“ und „In OpenInfraMap ansehen“ füh
 ([openstreetmap.org](https://www.openstreetmap.org), [openinframap.org](https://openinframap.org)), für deren
 Inhalte die jeweiligen Betreiber verantwortlich sind.
 
+### Gemeindesuche (Gemeindeverzeichnis)
+
+Die Suche nach Gemeinden auf der Seite **Karten** verwendet das
+[Gemeindeverzeichnis](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html)
+des Statistischen Bundesamtes: Namen, Kreise, Länder, Mittelpunktkoordinaten, Flächen und Einwohnerzahlen der
+Gemeinden.
+
+Quelle: © Statistisches Bundesamt (Destatis), Gemeindeverzeichnis-Informationssystem GV-ISys, Gebietsstand
+{{GEMEINDEN_STAND}}, im Auftrag der Herausgebergemeinschaft Statistische Ämter des Bundes und der Länder.
+Vervielfältigung und Verbreitung, auch auszugsweise, mit Quellenangabe gestattet.
+
+Für die Suche wurden die Namen der Gemeinden ohne Namenszusätze übernommen (z. B. „Kiel“ statt
+„Kiel, Landeshauptstadt“). Das Verzeichnis ist Teil der MaStR-App und dient nur dazu, die Karte auf eine Gemeinde
+auszurichten; bei der Suche werden keine Daten an Dritte übermittelt.
+
 ### Quellcode
 
 - **mastr-app** (Web-Applikation): [codeberg.org/nachtsieb/mastr-app](https://codeberg.org/nachtsieb/mastr-app)

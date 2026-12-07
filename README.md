@@ -138,3 +138,20 @@ database:
   host: mastr-mastr-tool-db.mastr.svc.cluster.local
   existingSecret: mastr-mastr-tool-db
 ```
+
+## Gemeindesuche (Seite „Karten“)
+
+Über das Feld **Gemeinde** springt die Karte zu einer Gemeinde und wählt dazu ihr Bundesland aus. Die Gemeinden
+stammen aus dem [Gemeindeverzeichnis](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html)
+des Statistischen Bundesamtes und werden mit der App ausgeliefert (`assets/gemeinden.csv`); die Suche
+fragt keinen externen Dienst an. Ortsteile sind nicht enthalten.
+
+Destatis veröffentlicht das Verzeichnis vierteljährlich. Zum Aktualisieren die aktuelle Datei
+[`AuszugGV3QAktuell.xlsx`](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/Archiv/GVAuszugQ/AuszugGV3QAktuell.html)
+herunterladen und umwandeln:
+
+```bash
+uv run --with openpyxl python scripts/gemeinden.py AuszugGV3QAktuell.xlsx
+```
+
+Der Gebietsstand im Impressum folgt automatisch der Datei.
