@@ -1,56 +1,449 @@
-.loading-button {
-  display: inline-block;
+/* Layout of the app on top of the Flatly theme (Bootstrap 5.3). All colors are
+   variables of the theme, so the light and the dark theme (data-bs-theme on
+   the html element, see navigation.py) both work. */
+
+/* Dash components in the colors of the theme. dcc.Dropdown is styled with
+   the --Dash variables, which Dash defines on :root after this file is
+   loaded, hence the more specific selector (the head script always sets
+   data-bs-theme). Inline code gets the color of the text instead of pink. */
+:root[data-bs-theme] {
+  --Dash-Fill-Inverse-Strong: var(--bs-body-bg);
+  --Dash-Text-Strong: var(--bs-emphasis-color);
+  --Dash-Text-Primary: var(--bs-body-color);
+  --Dash-Text-Weak: var(--bs-secondary-color);
+  --Dash-Text-Disabled: var(--bs-tertiary-color);
+  --Dash-Stroke-Strong: var(--bs-border-color);
+  --Dash-Stroke-Weak: var(--bs-border-color-translucent);
+  --Dash-Fill-Interactive-Strong: var(--app-accent);
+  --Dash-Fill-Interactive-Weak: rgba(var(--bs-emphasis-color-rgb), 0.04);
+  --Dash-Fill-Primary-Hover: rgba(var(--bs-emphasis-color-rgb), 0.05);
+  --Dash-Fill-Primary-Active: rgba(var(--bs-emphasis-color-rgb), 0.08);
+  --Dash-Fill-Disabled: var(--bs-secondary-bg);
+  --bs-code-color: var(--bs-emphasis-color);
+  /* readable line length of text */
+  --app-measure: 50rem;
+  /* Accent color of links, the active page, focused entries: Flatly's
+     green (#18bc9c) darker, as text it has only 2.4:1 contrast to white
+     (here 5:1; Flatly's dark links are grey). */
+  --app-accent: #0f7a65;
+  --app-accent-rgb: 15, 122, 101;
+  --bs-link-color: var(--app-accent);
+  --bs-link-color-rgb: var(--app-accent-rgb);
+  --bs-link-hover-color: #0a5c4c;
+  --bs-link-hover-color-rgb: 10, 92, 76;
 }
 
-/* slim navbar (see mastr_app.py) */
-.navbar .nav-link,
-.navbar .navbar-brand {
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
+:root[data-bs-theme="dark"] {
+  --app-accent: #3ed1b4;
+  --app-accent-rgb: 62, 209, 180;
+  --bs-link-hover-color: #74d7c4;
+  --bs-link-hover-color-rgb: 116, 215, 196;
 }
 
-.unit-details-table {
-  font-size: 0.9rem;
+/* In the dark theme, Flatly's dark blue primary buttons and focus rings
+   hardly stand out from the dark background: a lighter blue for the
+   buttons (white text 5:1, button to background 3:1) and focus rings in
+   the accent color. */
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-bg: #50708f;
+  --bs-btn-border-color: #50708f;
+  --bs-btn-hover-bg: #5d7f9f;
+  --bs-btn-hover-border-color: #5d7f9f;
+  --bs-btn-active-bg: #6a8bab;
+  --bs-btn-active-border-color: #6a8bab;
+  --bs-btn-disabled-bg: #50708f;
+  --bs-btn-disabled-border-color: #50708f;
 }
 
-.unit-details-table th {
-  width: 45%;
-  font-weight: normal;
-  color: #6c757d;
+[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: #9fb6cc;
+  --bs-btn-border-color: #9fb6cc;
+  --bs-btn-hover-bg: #50708f;
+  --bs-btn-hover-border-color: #50708f;
+  --bs-btn-active-bg: #5d7f9f;
+  --bs-btn-active-border-color: #5d7f9f;
+  --bs-btn-disabled-color: #9fb6cc;
+  --bs-btn-disabled-border-color: #9fb6cc;
 }
 
-.unit-details-table td {
-  overflow-wrap: anywhere;
+[data-bs-theme="dark"] .btn {
+  --bs-btn-focus-shadow-rgb: var(--app-accent-rgb);
 }
 
-/* next to the map, the details scroll within the height of the map */
+[data-bs-theme="dark"] .btn-close {
+  --bs-btn-close-focus-shadow: 0 0 0 0.25rem rgba(var(--app-accent-rgb), 0.5);
+}
+
+[data-bs-theme="dark"] .nav-link:focus-visible {
+  box-shadow: 0 0 0 0.25rem rgba(var(--app-accent-rgb), 0.5);
+}
+
+/* menus: entries in the color of the text (Flatly's grey is hardly
+   distinguishable from disabled entries), headers small */
+.dropdown-menu {
+  --bs-dropdown-link-color: var(--bs-body-color);
+  --bs-dropdown-header-color: var(--bs-secondary-color);
+}
+
+.dropdown-header {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* page frame: the footer stays at the bottom of short pages */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.page-content {
+  flex: 1 0 auto;
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+.app-footer {
+  padding: 1rem 0;
+  border-top: 1px solid var(--bs-border-color-translucent);
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.app-footer a {
+  text-decoration: none;
+}
+
+/* navigation bar */
+.app-navbar {
+  --bs-navbar-padding-y: 0.5rem;
+  --bs-navbar-active-color: var(--app-accent);
+  background-color: var(--bs-tertiary-bg);
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.app-navbar .navbar-brand {
+  font-weight: 700;
+}
+
+.navbar-end {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.app-navbar .navbar-text {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* the switch shows the theme it switches to */
+[data-bs-theme="dark"] .theme-to-dark,
+:root:not([data-bs-theme="dark"]) .theme-to-light {
+  display: none;
+}
+
+.app-navbar .theme-switch {
+  padding: 0.5rem;
+}
+
+.theme-label {
+  margin-left: 0.5rem;
+}
+
+/* on large screens, only the icon is shown; the label names the switch for
+   screen readers (like Bootstrap's visually-hidden) */
 @media (min-width: 992px) {
-  .map-unit-details {
-    max-height: 75vh;
-    overflow-y: auto;
+  .theme-label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
 }
 
-/* legend over the map (maps.py, map_legend) */
+/* in the menu of small screens: one entry per line */
+@media (max-width: 991.98px) {
+  .navbar-end {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+  }
+
+  .app-navbar .theme-switch {
+    padding-left: 0;
+  }
+}
+
+/* page header (layout.page_header) and sections */
+.page-header {
+  margin-bottom: 1.25rem;
+}
+
+.page-title {
+  font-size: 1.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.page-lead {
+  max-width: var(--app-measure);
+  margin-bottom: 0;
+  color: var(--bs-secondary-color);
+}
+
+.page-section {
+  margin-bottom: 2.5rem;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+/* readable line length for text; code blocks and tables of the text
+   pages may be wider */
+.text-measure,
+.text-page :is(p, ul, ol, h2, h3) {
+  max-width: var(--app-measure);
+}
+
+.text-page {
+  max-width: 64rem;
+  margin-left: 0;
+}
+
+/* filter bar (layout.filter_bar) */
+.filter-label {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--bs-secondary-color);
+}
+
+/* start page */
+.start-page {
+  max-width: 80rem;
+  margin-left: 0;
+}
+
+.start-card {
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.start-card:hover,
+.start-card:focus-within {
+  border-color: var(--app-accent);
+  box-shadow: var(--bs-box-shadow-sm);
+}
+
+.start-card-icon {
+  margin-bottom: 0.5rem;
+  font-size: 1.75rem;
+  color: var(--app-accent);
+}
+
+.start-card .stretched-link {
+  color: var(--bs-emphasis-color);
+  text-decoration: none;
+}
+
+/* tables page: the counts and the actions above the table */
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.table-counts {
+  color: var(--bs-secondary-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* dash-table's own colors and fonts (the cells are styled in tables.py) */
+#static-table-container .dash-spreadsheet-inner table {
+  font-family: var(--bs-body-font-family);
+  --accent: var(--app-accent);
+  --border: var(--bs-border-color);
+  --text-color: var(--bs-body-color);
+  --faded-text-header: var(--bs-tertiary-color);
+  --selected-background: rgba(var(--app-accent-rgb), 0.15);
+  --muted: var(--bs-tertiary-color);
+}
+
+/* the checkbox column is 30px wide, without the padding of the cells */
+#static-table-container .dash-select-cell,
+#static-table-container .dash-select-header {
+  padding: 0 !important;
+  text-overflow: clip !important;
+}
+
+#static-table-container .column-header--sort {
+  margin-right: 0.25rem;
+}
+
+#static-table-container .dash-filter input:not(.dash-filter--case) {
+  color: var(--bs-body-color);
+  text-align: left;
+}
+
+/* the placeholder ("Filtern …") lighter than a filter; dash-table shows it
+   only in the first column and in the one under the mouse */
+#static-table-container .dash-filter input::placeholder {
+  color: var(--bs-tertiary-color);
+}
+
+#static-table-container .dash-filter + .dash-filter:not(:hover):not(:focus-within) input::placeholder {
+  color: transparent;
+}
+
+/* the button "Aa" of a column with case-sensitive filtering */
+#static-table-container .dash-filter--case--sensitive {
+  color: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+#static-table-container .previous-next-container {
+  font-size: 0.875rem;
+}
+
+#static-table-container .previous-next-container button {
+  color: var(--bs-body-color);
+  background-color: transparent;
+  border-radius: var(--bs-border-radius);
+}
+
+#static-table-container .previous-next-container button:hover:not(:disabled) {
+  color: var(--app-accent);
+  background-color: var(--bs-tertiary-bg);
+}
+
+#static-table-container .previous-next-container button:disabled {
+  color: var(--bs-tertiary-color);
+}
+
+#static-table-container .previous-next-container .page-number,
+#static-table-container .previous-next-container .current-page-shadow,
+#static-table-container .previous-next-container input.current-page {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--bs-body-color);
+  background-color: transparent;
+}
+
+/* the number of the current page is the placeholder of the input */
+#static-table-container .previous-next-container input.current-page::placeholder {
+  color: var(--bs-body-color);
+}
+
+/* tooltips: the box (.dash-tooltip) with its arrow above or below and its content */
+#static-table-container .dash-tooltip {
+  border-color: var(--bs-border-color);
+  box-shadow: var(--bs-box-shadow-sm);
+}
+
+#static-table-container .dash-table-tooltip {
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+}
+
+#static-table-container .dash-tooltip[data-attr-anchor="top"]::before {
+  border-bottom-color: var(--bs-border-color);
+}
+
+#static-table-container .dash-tooltip[data-attr-anchor="top"]::after {
+  border-bottom-color: var(--bs-body-bg);
+}
+
+#static-table-container .dash-tooltip[data-attr-anchor="bottom"]::before {
+  border-top-color: var(--bs-border-color);
+}
+
+#static-table-container .dash-tooltip[data-attr-anchor="bottom"]::after {
+  border-top-color: var(--bs-body-bg);
+}
+
+/* maps page */
+.map-caption {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
+}
+
+.map-caption:empty {
+  display: none;
+}
+
+.map-area,
 .map-container {
   position: relative;
 }
 
-#map-legend {
+/* a stacking context of its own: the z-indexes in it (map controls, legend,
+   details) stay below the lists of the dropdowns (z-index 500, at the end
+   of the page), also the details at the bottom of a small screen */
+.map-area {
+  isolation: isolate;
+}
+
+/* On large screens the map fills the window below the filters, smaller
+   ones keep some space to scroll the page (a touch on the map moves the
+   map). The graph fills the container (dcc.Graph sets its height to 100%). */
+.map-container {
+  height: 70vh;
+  min-height: 360px;
+}
+
+@media (min-width: 992px) {
+  .map-container {
+    height: calc(100vh - 18rem);
+    min-height: 450px;
+  }
+}
+
+.map-legend-box {
   position: absolute;
   top: 0.5rem;
   left: 0.5rem;
   z-index: 10;
+  padding: 0.25rem 0.5rem;
+  color: var(--bs-body-color);
+  background-color: rgba(var(--bs-body-bg-rgb), 0.85);
+  border-radius: var(--bs-border-radius-sm);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.map-legend-box summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.map-legend-box[open] summary {
+  margin-bottom: 0.25rem;
 }
 
 .map-legend {
-  background-color: rgba(255, 255, 255, 0.85);
-  color: #444;
-  font-size: 0.8rem;
-  line-height: 1.35;
   border-collapse: separate;
   border-spacing: 0;
-  padding: 0.25rem 0.4rem;
 }
 
 .map-legend td {
@@ -84,78 +477,167 @@
 .map-legend-separator td {
   height: 0.5rem;
   padding: 0;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .map-legend-separator + tr td {
   padding-top: 0.5rem;
 }
 
-/* Markdown of the glossary and the tile server page: long table names and
-   field lists wrap, tables scroll horizontally on narrow screens instead of
-   widening the page */
-#div-glossar,
-#div-tile-server {
+/* details of a clicked unit: on small screens a sheet at the bottom of the
+   window, on large screens over the right side of the map (below its mode
+   bar). Only the body of the card scrolls: the title, the close button and
+   the links stay visible. */
+.map-unit-panel {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1030;
+  display: flex;
+  flex-direction: column;
+  max-height: 55vh;
+  box-shadow: var(--bs-box-shadow-lg);
+}
+
+.map-unit-panel #map-unit-details,
+.map-unit-panel .card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.map-unit-panel .card {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.map-unit-panel .card-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.map-unit-panel .card-header,
+.map-unit-panel .alert {
+  padding-right: 3rem;
+}
+
+.map-unit-panel .alert {
+  margin-bottom: 0;
+}
+
+/* Flatly's close button is white (for its colored alerts): the dark one of
+   Bootstrap, which the dark theme inverts */
+.map-unit-close {
+  --bs-btn-close-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23000'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e");
+  --bs-btn-close-opacity: 0.75;
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 1;
+}
+
+/* on large screens, the panel leaves the attribution of the map in its
+   lower right corner visible */
+@media (min-width: 992px) {
+  .map-unit-panel {
+    position: absolute;
+    top: 2.75rem;
+    right: 0.5rem;
+    bottom: auto;
+    left: auto;
+    z-index: 20;
+    width: min(26rem, 50%);
+    max-height: calc(100% - 5rem);
+    border-radius: var(--bs-border-radius);
+    box-shadow: var(--bs-box-shadow);
+  }
+
+  .map-unit-panel .card {
+    border-radius: var(--bs-card-border-radius);
+  }
+}
+
+/* a link wraps as a whole, with its icon */
+.map-unit-panel .card-footer a {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.unit-details-table {
+  font-size: 0.9rem;
+}
+
+.unit-details-table th {
+  width: 45%;
+  font-weight: normal;
+  color: var(--bs-secondary-color);
+}
+
+.unit-details-table td {
+  overflow-wrap: anywhere;
+}
+
+/* text pages (Markdown): long table names and field lists wrap, tables
+   scroll horizontally on narrow screens instead of widening the page */
+.text-page {
   overflow-wrap: break-word;
 }
 
-#div-glossar table,
-#div-tile-server table {
+.text-page h2 {
+  margin-top: 2rem;
+  font-size: 1.5rem;
+}
+
+.text-page h3 {
+  margin-top: 1.5rem;
+  font-size: 1.2rem;
+}
+
+.text-page table {
   width: 100%;
   margin-bottom: 1rem;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
 
-#div-glossar th,
-#div-glossar td,
-#div-tile-server th,
-#div-tile-server td {
+.text-page th,
+.text-page td {
   padding: 0.4rem 0.75rem;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bs-border-color-translucent);
   vertical-align: top;
 }
 
-#div-glossar th,
-#div-tile-server th {
-  background-color: #f8f9fa;
+.text-page th {
+  background-color: var(--bs-tertiary-bg);
   text-align: left;
   white-space: nowrap;
 }
 
-#div-glossar td,
-#div-tile-server td {
+.text-page td {
   overflow-wrap: anywhere;
 }
 
-#div-glossar tbody tr:nth-child(even),
-#div-tile-server tbody tr:nth-child(even) {
-  background-color: #f8f9fa;
+.text-page tbody tr:nth-child(even) {
+  background-color: var(--bs-tertiary-bg);
 }
 
-/* inline code: neutral instead of the red Flatly default */
-#div-glossar code,
-#div-tile-server code {
-  color: #212529;
-  background-color: #f1f3f5;
+code {
   padding: 0.1rem 0.25rem;
+  background-color: var(--bs-tertiary-bg);
   border-radius: 0.2rem;
 }
 
-#div-glossar pre,
-#div-tile-server pre {
+pre {
   padding: 0.75rem 1rem;
-  background-color: #f8f9fa;
-  border-radius: 0.25rem;
+  background-color: var(--bs-tertiary-bg);
+  border-radius: var(--bs-border-radius);
 }
 
-/* the code highlighting of dcc.Markdown adds a second white box */
-#div-glossar pre code,
-#div-tile-server pre code {
+/* the code highlighting of dcc.Markdown adds a second box */
+pre code,
+pre code.hljs {
   padding: 0;
+  color: inherit;
   background-color: transparent;
-}
-
-#div-glossar h4 {
-  margin-top: 1.5rem;
 }

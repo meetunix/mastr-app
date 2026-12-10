@@ -3,14 +3,14 @@ from pathlib import Path
 import dash_bootstrap_components as dbc
 from dash import Input, Output, callback, dcc, html
 
+from .layout import page_header
+
 glossar_div = dbc.Container(
     id="div-glossar",
     fluid=True,
+    className="text-page",
     children=[
-        html.H3(
-            "Glossar",
-            className="border-bottom pb-3 mb-3",
-        ),
+        page_header("Glossar"),
         html.Div(
             dcc.Markdown(id="md-glossar"),
             className="table-responsive",

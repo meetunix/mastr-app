@@ -59,3 +59,6 @@ MAP_GERMANY = "Alle (Deutschland)"
 map_states = [*static_table_states, MAP_GERMANY]
 # too many units for a map of all of Germany
 map_sources_without_germany = {EnergySources.SOLAR.value, EnergySources.STROMSPEICHER.value}
+
+# names of the download formats, in menu and dropdown order
+download_format_names = {DownloadFormats.CSV: "CSV", DownloadFormats.EXCEL: "Excel", DownloadFormats.PARQUET: "Parquet"}

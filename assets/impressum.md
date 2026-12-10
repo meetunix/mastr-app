@@ -8,20 +8,20 @@ E-Mail: `mastr@nachtsieb.de`
 
 Es handelt sich bei diesem Web-Auftritt um ein privates Projekt ohne kommerzielle Ziele.
 
-### Datenquelle
+## Datenquelle
 
 Die aufbereiteten und in alternativen Formaten zur Verfügung gestellten Daten wurden ausschließlich aus dem öffentlich
 zugänglichen Datensatz
 [Gesamtdatenauszug des Marktstammdatenregisters](https://www.marktstammdatenregister.de/MaStR/Datendownload)
 der Bundesnetzagentur erstellt. Die Daten werden nicht mit anderen Datenquellen konsolidiert.
 
-### Haftungsausschluss
+## Haftungsausschluss
 
 Für die Richtigkeit, sowohl für die aufbereiteten Daten, als auch für den Gesamtdatenauszug wird keine Haftung
 übernommen. Die Verwendung aller angebotenen Daten und Informationen geschieht auf eigene Verantwortung.
 
 
-### Lizenz
+## Lizenz
 
 [**Datenlizenz Deutschland – Namensnennung – Version 2.0**](http://www.govdata.de/dl-de/by-2-0)
 
@@ -29,7 +29,7 @@ Die Daten sind unter der dl-de/by-2-0 (siehe oben) veröffentlicht.
 
 [Nutzungsbedingungen der Bundesnetzagentur](https://www.marktstammdatenregister.de/MaStR/Startseite/Impressum)
 
-### Kartendarstellung (OpenStreetMap)
+## Kartendarstellung (OpenStreetMap)
 
 Die Hintergrundkarte auf der Seite **Karten** stammt von [OpenStreetMap](https://www.openstreetmap.org):
 Kartendaten © OpenStreetMap-Mitwirkende, lizenziert unter der
@@ -46,7 +46,7 @@ Die Links „Auf OpenStreetMap ansehen“ und „In OpenInfraMap ansehen“ füh
 ([openstreetmap.org](https://www.openstreetmap.org), [openinframap.org](https://openinframap.org)), für deren
 Inhalte die jeweiligen Betreiber verantwortlich sind.
 
-### Gemeindesuche (Gemeindeverzeichnis)
+## Gemeindesuche (Gemeindeverzeichnis)
 
 Die Suche nach Gemeinden auf der Seite **Karten** verwendet das
 [Gemeindeverzeichnis](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html)
@@ -61,7 +61,7 @@ Für die Suche wurden die Namen der Gemeinden ohne Namenszusätze übernommen (z
 „Kiel, Landeshauptstadt“). Das Verzeichnis ist Teil der MaStR-App und dient nur dazu, die Karte auf eine Gemeinde
 auszurichten; bei der Suche werden keine Daten an Dritte übermittelt.
 
-### Quellcode
+## Quellcode
 
 - **mastr-app** (Web-Applikation): [codeberg.org/nachtsieb/mastr-app](https://codeberg.org/nachtsieb/mastr-app)
 - **mastr-tool** (Backend): [codeberg.org/nachtsieb/mastr-tool](https://codeberg.org/nachtsieb/mastr-tool)

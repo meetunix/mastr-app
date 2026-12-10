@@ -1,8 +1,9 @@
 import dash_bootstrap_components as dbc
-from dash import dcc, html, callback, Input, Output
+from dash import dcc, callback, Input, Output
 from pathlib import Path
 import tomllib
 
+from .layout import page_header
 from .places import GEBIETSSTAND
 
 # the Gebietsstand of the Gemeindeverzeichnis follows the place list of the maps page
@@ -11,11 +12,9 @@ GEMEINDEN_STAND_PLACEHOLDER = "{{GEMEINDEN_STAND}}"
 impressum_div = dbc.Container(
     id="div-impressum",
     fluid=True,
+    className="text-page",
     children=[
-        html.H3(
-            "Impressum",
-            className="border-bottom pb-3 mb-3",
-        ),
+        page_header("Impressum"),
         dcc.Markdown(id="md-impressum"),
     ],
 )

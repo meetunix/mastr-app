@@ -4,6 +4,7 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, callback, dcc, html
 
 from .constants import MASTR_TILES_PUBLIC_URL
+from .layout import page_header
 
 # the markdown is deployment independent, the URL of the tile server is not
 TILES_URL_PLACEHOLDER = "{{TILES_URL}}"
@@ -11,11 +12,9 @@ TILES_URL_PLACEHOLDER = "{{TILES_URL}}"
 tile_server_div = dbc.Container(
     id="div-tile-server",
     fluid=True,
+    className="text-page",
     children=[
-        html.H3(
-            "Tile-Server",
-            className="border-bottom pb-3 mb-3",
-        ),
+        page_header("Tile-Server"),
         html.Div(
             dcc.Markdown(id="md-tile-server"),
             className="table-responsive",

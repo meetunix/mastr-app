@@ -6,7 +6,7 @@ die Grundlage aller Seiten dieser App und steht auf der Seite **Downloads** als 
 Die Tabellen heißen wie die Dateien des Gesamtdatenexports (z. B. `EinheitenWind`). In PostgreSQL sind Tabellen- und
 Spaltennamen kleingeschrieben (`einheitenwind`, `einheitmastrnummer`).
 
-### Zusammenhänge im Überblick
+## Zusammenhänge im Überblick
 
 Im Mittelpunkt stehen die **Einheiten**. Eine Einheit ist eine einzelne technische Einrichtung, die Strom oder Gas
 erzeugt, speichert oder verbraucht, z. B. eine Windenergieanlage, eine Solaranlage auf einem Dach oder ein
@@ -81,7 +81,7 @@ Weitere Verknüpfungen:
 | `Marktrollen` | `Marktfunktion` | `Marktfunktionen.Id` |
 | `Netze` | `Bilanzierungsgebiete` | `Bilanzierungsgebiete.Yeic` (Liste) |
 
-### MaStR-Nummern
+## MaStR-Nummern
 
 Jedes Objekt im MaStR hat eine eindeutige **MaStR-Nummer**. Sie besteht aus einem Präfix aus drei Buchstaben, der
 Versionsziffer 9, zehn zufälligen Ziffern und einer Prüfziffer, z. B. `SEE912345678901`. Am Präfix erkennt man, um
@@ -125,9 +125,9 @@ Die Marktakteure tragen als Präfix ihre Marktfunktion (siehe **Marktfunktion**)
 Die Marktrolle eines Marktakteurs wird mit zwei weiteren Buchstaben angehängt, z. B. `SNB912345678901AN` für einen
 Stromnetzbetreiber in der Rolle Anschlussnetzbetreiber (siehe **Marktrolle**).
 
-### Tabellen der Datenbank (A–Z)
+## Tabellen der Datenbank (A–Z)
 
-#### AnlagenEegBiomasse
+### AnlagenEegBiomasse
 
 `anlageneegbiomasse` · Schlüssel `EegMaStRNummer` (`EEG…`)
 
@@ -140,14 +140,14 @@ EEG-Anlagen der Biomasse-Einheiten. Die Tabelle enthält alles, was für die Anl
 
 Verknüpft über `EinheitenBiomasse.EegMaStRNummer`.
 
-#### AnlagenEegGeothermieGrubengasDruckentspannung
+### AnlagenEegGeothermieGrubengasDruckentspannung
 
 `anlageneeggeothermiegrubengasdruckentspannung` · Schlüssel `EegMaStRNummer` (`EEG…`)
 
 EEG-Anlagen der Einheiten aus Geothermie, Grubengas und Druckentspannung: EEG-Inbetriebnahmedatum, installierte
 Leistung und Betriebsstatus. Verknüpft über `EinheitenGeothermieGrubengasDruckentspannung.EegMaStRNummer`.
 
-#### AnlagenEegSolar
+### AnlagenEegSolar
 
 `anlageneegsolar` · Schlüssel `EegMaStRNummer` (`EEG…`)
 
@@ -161,7 +161,7 @@ EEG-Anlagen der Solareinheiten (genau eine je Einheit). Die Tabelle enthält:
 
 Verknüpft über `EinheitenSolar.EegMaStRNummer`.
 
-#### AnlagenEegSpeicher
+### AnlagenEegSpeicher
 
 `anlageneegspeicher` · Schlüssel `EegMaStRNummer` (`EEG…`)
 
@@ -169,14 +169,14 @@ EEG-Anlagen der Stromspeicher-Einheiten. Ein Speicher, der Strom aus erneuerbare
 EEG-Anlage sein. Die Tabelle enthält EEG-Inbetriebnahmedatum, EEG-Anlagenschlüssel und Zuschlag. Verknüpft über
 `EinheitenStromSpeicher.EegMaStRNummer`.
 
-#### AnlagenEegWasser
+### AnlagenEegWasser
 
 `anlageneegwasser` · Schlüssel `EegMaStRNummer` (`EEG…`)
 
 EEG-Anlagen der Wasserkraft-Einheiten: EEG-Inbetriebnahmedatum, installierte Leistung, Betriebsstatus und die IDs der
 **Ertüchtigungen** der Anlage (`ErtuechtigungIds`). Verknüpft über `EinheitenWasser.EegMaStRNummer`.
 
-#### AnlagenEegWind
+### AnlagenEegWind
 
 `anlageneegwind` · Schlüssel `EegMaStRNummer` (`EEG…`)
 
@@ -189,7 +189,7 @@ EEG-Anlagen der Windeinheiten (genau eine je Einheit). Die Tabelle enthält:
 
 Verknüpft über `EinheitenWind.EegMaStRNummer`.
 
-#### AnlagenGasSpeicher
+### AnlagenGasSpeicher
 
 `anlagengasspeicher` · Schlüssel `MaStRNummer` (`GSE…`)
 
@@ -199,7 +199,7 @@ Betriebsstatus. Auf einen Gasspeicher verweisen zwei Einheiten-Tabellen über `S
 - `EinheitenGasSpeicher`: die Speicherdaten wie Arbeitsgasvolumen sowie Ein- und Ausspeicherleistung
 - `EinheitenGasErzeuger`: die Ausspeisung ins Netz
 
-#### AnlagenKwk
+### AnlagenKwk
 
 `anlagenkwk` · Schlüssel `KwkMastrNummer` (`KWK…`)
 
@@ -207,7 +207,7 @@ KWK-Anlagen nach dem Kraft-Wärme-Kopplungsgesetz: elektrische KWK-Leistung, the
 Inbetriebnahmedatum, Zuschlag und Betriebsstatus. Verknüpft über `KwkMaStRNummer` der Einheiten aus Verbrennung,
 Biomasse sowie Geothermie, Grubengas und Druckentspannung.
 
-#### AnlagenStromSpeicher
+### AnlagenStromSpeicher
 
 `anlagenstromspeicher` · Schlüssel `MaStRNummer` (`SSE…`)
 
@@ -215,7 +215,7 @@ Der Stromspeicher als Gruppierungsobjekt, der die Energie „aufbewahrt“: vor 
 kWh. Die Leistung und die übrigen technischen Daten stehen in der zugehörigen Einheit (`EinheitenStromSpeicher`, Spalte
 `SpeMastrNummer`). Zu einem Pumpspeicherkraftwerk können mehrere Einheiten gehören.
 
-#### Bilanzierungsgebiete
+### Bilanzierungsgebiete
 
 `bilanzierungsgebiete` · Schlüssel `Id`
 
@@ -223,7 +223,7 @@ Bilanzierungsgebiete der aktiven Stromnetzbetreiber, jeweils mit Y-Code (`Yeic`,
 **Regelzone**. Verknüpft über `Netzanschlusspunkte.BilanzierungsgebietNetzanschlusspunktId`. Die Netze listen ihre
 Bilanzierungsgebiete in `Netze.Bilanzierungsgebiete`.
 
-#### EinheitenAenderungNetzbetreiberzuordnungen
+### EinheitenAenderungNetzbetreiberzuordnungen
 
 `einheitenaenderungnetzbetreiberzuordnungen` · kein Schlüssel
 
@@ -236,7 +236,7 @@ Verlauf der Wechsel des Anschlussnetzbetreibers einer Einheit. Jede Zeile enthä
 Häufigste Art der Änderung ist die „Übertragung von Einheiten“ an einen anderen Netzbetreiber, z. B. nach einer
 Netzübernahme. Seltener ist eine Standortänderung.
 
-#### EinheitenBiomasse
+### EinheitenBiomasse
 
 `einheitenbiomasse` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
@@ -244,7 +244,7 @@ Stromerzeugungseinheiten, die Biomasse verstromen, z. B. die Motoren einer Bioga
 Biomasseheizkraftwerk. Typische Spalten sind Hauptbrennstoff, Biomasseart und Technologie. Die Einheiten verweisen auf
 eine EEG-Anlage und gegebenenfalls eine KWK-Anlage.
 
-#### EinheitenGasErzeuger
+### EinheitenGasErzeuger
 
 `einheitengaserzeuger` · Schlüssel `EinheitMastrNummer` (`GEE…`)
 
@@ -258,7 +258,7 @@ Gaserzeugungseinheiten mit Technologie und Erzeugungsleistung, z. B.:
 Auch die Ausspeisung eines Gasspeichers ins Netz ist als Gaserzeugungseinheit registriert; sie verweist über
 `SpeicherMaStRNummer` auf den Gasspeicher.
 
-#### EinheitenGasSpeicher
+### EinheitenGasSpeicher
 
 `einheitengasspeicher` · Schlüssel `EinheitMastrNummer` (`GEE…`)
 
@@ -266,7 +266,7 @@ Gasspeicher-Einheiten mit Speicherart (Kaverne, Porenspeicher, Aquifer), maximal
 maximaler Ein- und Ausspeicherleistung. Sie verweisen über `SpeicherMaStRNummer` auf den Gasspeicher
 (`AnlagenGasSpeicher`).
 
-#### EinheitenGasverbraucher
+### EinheitenGasverbraucher
 
 `einheitengasverbraucher` · Schlüssel `EinheitMastrNummer` (`GVE…`)
 
@@ -274,7 +274,7 @@ Gasverbrauchseinheiten, die Gas aus dem Fernleitungsnetz beziehen, mit maximaler
 Stromerzeugung (Gaskraftwerk), verweist die Einheit auf die zugehörigen Stromerzeugungseinheiten
 (`VerknuepfteEinheitenMaStRNummern`).
 
-#### EinheitenGenehmigung
+### EinheitenGenehmigung
 
 `einheitengenehmigung` · Schlüssel `GenMastrNummer` (`SGE…`)
 
@@ -289,21 +289,21 @@ Genehmigungen für Bau oder Betrieb von Einheiten. Jede Zeile enthält:
 
 Eine Genehmigung kann für mehrere Einheiten gelten, z. B. für alle Anlagen eines Windparks.
 
-#### EinheitenGeothermieGrubengasDruckentspannung
+### EinheitenGeothermieGrubengasDruckentspannung
 
 `einheitengeothermiegrubengasdruckentspannung` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
 Stromerzeugungseinheiten aus Geothermie, Grubengas und Druckentspannung. Druckentspannung bedeutet: Strom wird beim
 Entspannen von Gas aus Hochdruckleitungen gewonnen. Die Einheiten verweisen auf EEG- und KWK-Anlage.
 
-#### EinheitenKernkraft
+### EinheitenKernkraft
 
 `einheitenkernkraft` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
 Stromerzeugungseinheiten der Kernkraftwerke mit Kraftwerks- und Blockname. Die wenigen Einheiten in der Datenbank sind
 seit dem Atomausstieg (April 2023) endgültig stillgelegt.
 
-#### EinheitenSolar
+### EinheitenSolar
 
 `einheitensolar` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
@@ -318,7 +318,7 @@ Solareinheiten, die mit Abstand größte Tabelle (mehrere Millionen Einheiten). 
 Jede Einheit verweist auf ihre eigene EEG-Anlage. Für Einheiten bis 30 kW werden keine Koordinaten veröffentlicht
 (siehe **Vertrauliche Daten**).
 
-#### EinheitenStromSpeicher
+### EinheitenStromSpeicher
 
 `einheitenstromspeicher` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
@@ -333,7 +333,7 @@ Einheit erzeugt aus der gespeicherten Energie wieder Strom. Typische Spalten:
 Die Einheit verweist auf den Speicher (`SpeMastrNummer`), auf die EEG-Anlage und gegebenenfalls auf die gemeinsam
 registrierte Solareinheit.
 
-#### EinheitenStromVerbraucher
+### EinheitenStromVerbraucher
 
 `einheitenstromverbraucher` · Schlüssel `EinheitMastrNummer` (`SVE…`)
 
@@ -341,14 +341,14 @@ Große Stromverbraucher, die am Hoch- oder Höchstspannungsnetz angeschlossen si
 Anzahl der Verbrauchseinheiten über 50 MW. Verbraucher an niedrigeren Spannungsebenen müssen sich in der Regel nicht
 registrieren.
 
-#### Einheitentypen
+### Einheitentypen
 
 `einheitentypen` · Schlüssel `Id`
 
 Systemkatalog der 13 Einheitentypen, z. B. Solareinheit, Windeinheit, Stromspeichereinheit, Gasverbrauchseinheit.
 Verwendet in `GeloeschteUndDeaktivierteEinheiten.Einheittyp`.
 
-#### EinheitenVerbrennung
+### EinheitenVerbrennung
 
 `einheitenverbrennung` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
@@ -363,7 +363,7 @@ reicht vom Notstromaggregat bis zum Großkraftwerk. Typische Spalten:
 
 Die Einheiten verweisen gegebenenfalls auf eine KWK-Anlage.
 
-#### EinheitenWasser
+### EinheitenWasser
 
 `einheitenwasser` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
@@ -371,7 +371,7 @@ Stromerzeugungseinheiten aus Wasserkraft mit Kraftwerksname, Art der Wasserkraft
 Speicherwasser) und Art des Zuflusses. Pumpspeicher stehen dagegen bei den Stromspeichern. Die Einheiten verweisen auf
 eine EEG-Anlage.
 
-#### EinheitenWind
+### EinheitenWind
 
 `einheitenwind` · Schlüssel `EinheitMastrNummer` (`SEE…`)
 
@@ -386,7 +386,7 @@ Windenergieanlagen an Land und auf See. Typische Spalten:
 
 Jede Einheit verweist auf ihre eigene EEG-Anlage und meist auf eine Genehmigung.
 
-#### Ertuechtigungen
+### Ertuechtigungen
 
 `ertuechtigungen` · Schlüssel `Id`
 
@@ -394,7 +394,7 @@ Ertüchtigungen von Wasserkraftanlagen nach dem EEG (z. B. Austausch von Turbine
 Leistungserhöhung, Zulassungspflicht und Datum der Wiederinbetriebnahme. Verknüpft mit `AnlagenEegWasser` über die
 EEG-Nummer.
 
-#### GeloeschteUndDeaktivierteEinheiten
+### GeloeschteUndDeaktivierteEinheiten
 
 `geloeschteunddeaktivierteeinheiten` · Schlüssel `EinheitMastrNummer`
 
@@ -402,20 +402,20 @@ Einheiten, die gelöscht oder deaktiviert wurden, mit Einheitentyp, Status, Datu
 sind doppelte Registrierungen, versehentliche Registrierungen und Einheiten, die nie in Betrieb gehen. Diese Einheiten
 fehlen in den übrigen Einheiten-Tabellen.
 
-#### GeloeschteUndDeaktivierteMarktakteure
+### GeloeschteUndDeaktivierteMarktakteure
 
 `geloeschteunddeaktiviertemarktakteure` · Schlüssel `MarktakteurMastrNummer`
 
 Gelöschte und deaktivierte Marktakteure mit Status, Datum und Grund, z. B. Tätigkeitsende oder fehlerhafte
 Registrierung.
 
-#### Katalogkategorien
+### Katalogkategorien
 
 `katalogkategorien` · Schlüssel `Id`
 
 Die Kategorien der Katalogwerte, z. B. Energieträger, Betriebsstatus, Bundesland, Spannungsebene, Hersteller.
 
-#### Katalogwerte
+### Katalogwerte
 
 `katalogwerte` · Schlüssel `Id`
 
@@ -423,7 +423,7 @@ Alle Werte der Kataloge mit ihrem Text (`Wert`) und ihrer Kategorie (`KatalogKat
 festen Auswahlwerten enthält die `Id` eines Katalogwerts. Die Datenbank-Funktion `katalog(id)` liefert den Text dazu,
 `katalog_list(ids)` die Texte einer Liste von IDs.
 
-#### Lokationen
+### Lokationen
 
 `lokationen` · Schlüssel `MastrNummer` (`SEL…`, `SVL…`, `GEL…`, `GVL…`)
 
@@ -431,13 +431,13 @@ Technische Lokationen mit Name, Lokationstyp, verknüpften Einheiten und Netzans
 die Einheiten mit dem Netz (siehe **Lokation**). Häufig gehören zwei Einheiten zu einer Lokation, z. B. eine
 Solaranlage und ein Batteriespeicher im selben Haus.
 
-#### Lokationstypen
+### Lokationstypen
 
 `lokationstypen` · Schlüssel `Id`
 
 Systemkatalog der vier Lokationstypen: Stromerzeugungs-, Stromverbrauchs-, Gaserzeugungs- und Gasverbrauchslokation.
 
-#### Marktakteure
+### Marktakteure
 
 `marktakteure` · Schlüssel `MastrNummer` (`ABR…`, `SNB…`, …)
 
@@ -453,28 +453,28 @@ Personen und Organisationen, die eine **Marktfunktion** wahrnehmen. Die Tabelle 
 Die allermeisten Marktakteure sind Anlagenbetreiber und davon die meisten natürliche Personen. Deren Namen und
 Adressen werden nicht veröffentlicht.
 
-#### MarktakteureUndRollen
+### MarktakteureUndRollen
 
 `marktakteureundrollen` · Schlüssel `MastrNummer` (MaStR-Nummer mit Rollen-Suffix)
 
 Die **Marktrollen** der Marktakteure mit Marktpartner-ID, BNetzA-Betriebsnummer und Kontakt. Verknüpft über
 `MarktakteurMastrNummer`. Bis Version 25.1 des Gesamtdatenexports hieß diese Tabelle „Marktrollen“.
 
-#### Marktfunktionen
+### Marktfunktionen
 
 `marktfunktionen` · Schlüssel `Id`
 
 Systemkatalog der zehn Marktfunktionen (siehe **Marktfunktion**). Verwendet in `Marktakteure.Marktfunktion` und
 `Marktrollen.Marktfunktion`.
 
-#### Marktrollen
+### Marktrollen
 
 `marktrollen` · Schlüssel `Id`
 
 Systemkatalog der Marktrollen mit Marktfunktion und Sparte (Strom oder Gas), z. B. Übertragungsnetzbetreiber,
 Messstellenbetreiber, Transportkunde.
 
-#### Netzanschlusspunkte
+### Netzanschlusspunkte
 
 `netzanschlusspunkte` · Schlüssel `NetzanschlusspunktMastrNummer` (`SAN…`, `GAN…`)
 
@@ -488,7 +488,7 @@ Die Punkte, an denen eine Lokation an ein Netz angeschlossen ist. Die Tabelle en
 
 Der Netzanschlusspunkt verweist auf Lokation, Netz und Netzbetreiber.
 
-#### Netze
+### Netze
 
 `netze` · Schlüssel `MastrNummer` (`SNE…`, `GNE…`)
 
@@ -496,7 +496,7 @@ Strom- und Gasnetze mit Sparte, Bezeichnung, Bundesland, Marktgebiet (Gas) und B
 Weitere Angaben: ob Kunden angeschlossen sind und ob es ein geschlossenes Verteilernetz ist. Jedes Netz hat genau einen
 Netzbetreiber, der in `Marktakteure.Netz` auf sein Netz verweist.
 
-### Begriffe (A–Z)
+## Begriffe (A–Z)
 
 **ACER-Code**: Registrierungsnummer eines Marktteilnehmers nach **REMIT**, vergeben bei der Registrierung bei der
 Bundesnetzagentur für das europäische Register der EU-Agentur ACER. Spalte `AcerCode` der Marktakteure.
@@ -751,7 +751,7 @@ Sie sind nicht Teil des MaStR: mastr-tool berechnet sie beim Import aus Breiten-
 
 Deshalb haben z. B. die meisten Solareinheiten keine Koordinaten und erscheinen nicht auf der Seite **Karten**.
 
-### Quellen
+## Quellen
 
 - [Dokumentation des Gesamtdatenexports](https://www.marktstammdatenregister.de/MaStRHilfe/files/gesamtdatenexport/Dokumentation%20MaStR%20Gesamtdatenexport/Dokumentation%20MaStR%20Gesamtdatenexport.pdf)
   (Bundesnetzagentur)

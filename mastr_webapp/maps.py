@@ -5,11 +5,12 @@ import time
 import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.graph_objects as go
-from dash import ALL, Input, Output, Patch, State, callback, ctx, dcc, html, no_update
+from dash import ALL, Input, Output, Patch, State, callback, clientside_callback, ctx, dcc, html, no_update
 from dash.exceptions import PreventUpdate
 
 from . import database, places
 from .constants import EnergySources
+from .layout import filter_bar, filter_field, icon, page_header
 from .map_fields import as_kw, detail_values, eeg_values, name_column, title_suffix_column, unit_title
 from .strings import MAP_GERMANY, map_sources, map_sources_without_germany, map_states
 from .units import fetch_map_units, fetch_unit, has_eeg
@@ -27,7 +28,10 @@ OTHER_STATUS_COLOR = "#2c3e50"
 SELECTED_COLOR = "#e74c3c"
 
 GERMANY_CENTER = {"lat": 51.16, "lon": 10.45}
-# approximate size of the map in pixels, to choose the initial zoom level
+# Size of the map in pixels assumed for the initial zoom level (the server
+# doesn't know the window). The map is as wide as the window and on large
+# screens about 600 px high: with 700 px, a state fits on a tablet too;
+# wider screens show more of its surroundings, phones cut its sides.
 MAP_WIDTH_PX = 700
 MAP_HEIGHT_PX = 600
 
@@ -175,17 +179,6 @@ def map_legend(points: pd.DataFrame, total: int) -> html.Table | None:
     return html.Table(html.Tbody(rows), className="map-legend")
 
 
-def details_placeholder() -> dbc.Card:
-    return dbc.Card(
-        dbc.CardBody(
-            html.P(
-                "Eine Einheit auf der Karte anklicken, um ihre wichtigsten Daten anzuzeigen.",
-                className="text-muted mb-0",
-            )
-        )
-    )
-
-
 def eeg_section(
     row: dict[str, str], source: EnergySources, eeg: dict[str, str] | None
 ) -> tuple[str, list[tuple[str, str]] | str] | None:
@@ -231,14 +224,14 @@ def unit_details(
     lat, lon = row.get("breitengrad", ""), row.get("laengengrad", "")
     links = [
         html.A(
-            "Auf OpenStreetMap ansehen",
+            ["Auf OpenStreetMap ansehen ", icon("box-arrow-up-right")],
             href=f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}",
             target="_blank",
             rel="noopener noreferrer",
             className="me-3",
         ),
         html.A(
-            "In OpenInfraMap ansehen",
+            ["In OpenInfraMap ansehen ", icon("box-arrow-up-right")],
             href=f"https://openinframap.org/#16/{lat}/{lon}",
             target="_blank",
             rel="noopener noreferrer",
@@ -277,7 +270,6 @@ dropdown_map_source = dcc.Dropdown(
     id="dropdown-map-source",
     searchable=False,
     clearable=False,
-    style={"fontSize": "1.15rem"},
 )
 
 dropdown_map_state = dcc.Dropdown(
@@ -286,7 +278,6 @@ dropdown_map_state = dcc.Dropdown(
     id="dropdown-map-state",
     searchable=False,
     clearable=False,
-    style={"fontSize": "1.15rem"},
 )
 
 # The options follow the typed text (search_places). A selected Gemeinde is
@@ -308,106 +299,84 @@ dropdown_map_place = dcc.Dropdown(
         "clear_selection": "Auswahl löschen",
         "no_options_found": "Keine Gemeinde gefunden",
     },
-    style={"fontSize": "1.15rem"},
 )
 
-page_header = dbc.Row(
-    dbc.Col(
-        [
-            html.H3("Karten", className="border-bottom pb-3 mb-3"),
-            html.P(
-                "Standorte der Anlagen aus dem Marktstammdatenregister der Bundesnetzagentur.",
-                className="text-muted fs-5 mb-3",
-            ),
-        ]
-    )
-)
+MAP_LEAD = "Standorte der Anlagen aus dem Marktstammdatenregister der Bundesnetzagentur."
+CLICK_HINT = "Eine Einheit anklicken, um ihre wichtigsten Daten anzuzeigen."
 
 maps_layout = dbc.Container(
     [
-        page_header,
-        dbc.Row(
-            [
-                dbc.Col(
-                    html.Label("Energieträger:", className="col-form-label fs-5"),
-                    width="auto",
-                    style={"paddingRight": "0"},
-                ),
-                dbc.Col(
-                    dropdown_map_source,
-                    width="auto",
-                    style={"width": "340px", "paddingBottom": "10px", "paddingTop": "10px", "paddingLeft": "0.5rem"},
-                ),
-                dbc.Col(
-                    html.Label("Bundesland:", className="col-form-label fs-5"),
-                    width="auto",
-                    style={"paddingRight": "0"},
-                ),
-                dbc.Col(
-                    dropdown_map_state,
-                    width="auto",
-                    style={"width": "340px", "paddingBottom": "10px", "paddingTop": "10px", "paddingLeft": "0.5rem"},
-                ),
-                dbc.Col(
-                    html.Label(
-                        "Gemeinde:",
-                        className="col-form-label fs-5",
-                        title="Gemeinden aus dem Gemeindeverzeichnis des Statistischen Bundesamtes, ohne Ortsteile",
-                    ),
-                    width="auto",
-                    style={"paddingRight": "0"},
-                ),
-                dbc.Col(
-                    dropdown_map_place,
-                    width="auto",
-                    style={"width": "340px", "paddingBottom": "10px", "paddingTop": "10px", "paddingLeft": "0.5rem"},
-                ),
-            ],
-            align="center",
+        page_header("Karten", MAP_LEAD),
+        filter_bar(
+            filter_field("Energieträger", dropdown_map_source),
+            filter_field("Bundesland", dropdown_map_state),
+            filter_field(
+                "Gemeinde",
+                dropdown_map_place,
+                title="Gemeinden aus dem Gemeindeverzeichnis des Statistischen Bundesamtes, ohne Ortsteile",
+            ),
         ),
         # database unavailable or being updated
-        html.Div(id="map-message", className="mt-2"),
+        html.Div(id="map-message"),
         # Regionalschlüssel of a Gemeinde in another state: update_map shows it
         # when it loads the map of that state
         dcc.Store(id="map-place-target"),
-        dbc.Row(
+        # the hint of a map with units, until the map is loaded (no shift of the map)
+        html.P(CLICK_HINT, id="map-caption", className="map-caption"),
+        # The details of a clicked unit are shown over the right side of the
+        # map, on small screens at the bottom of the window (styles.css).
+        html.Div(
             [
-                dbc.Col(
-                    [
-                        dcc.Loading(
-                            html.Div(
-                                [
-                                    dcc.Graph(
-                                        id="map-graph",
-                                        figure=map_figure(),
-                                        config={
-                                            "scrollZoom": True,
-                                            "displaylogo": False,
-                                            "modeBarButtonsToRemove": ["select2d", "lasso2d"],
-                                        },
-                                        style={"height": "75vh", "minHeight": "450px"},
-                                    ),
-                                    html.Div(id="map-legend"),
-                                ],
-                                className="map-container",
+                dcc.Loading(
+                    html.Div(
+                        [
+                            dcc.Graph(
+                                id="map-graph",
+                                figure=map_figure(),
+                                config={
+                                    "scrollZoom": True,
+                                    "displaylogo": False,
+                                    "modeBarButtonsToRemove": ["select2d", "lasso2d"],
+                                },
+                                responsive=True,
+                                style={"height": "100%"},
                             ),
-                            type="circle",
-                            # selecting a unit patches the figure quickly; no spinner for that
-                            delay_show=300,
-                        ),
-                        html.Div(id="map-caption", className="text-muted small mt-2"),
-                    ],
-                    xs=12,
-                    lg=7,
-                    className="mb-3",
+                            # the legend can be folded, it covers a part of a small map
+                            html.Details(
+                                [html.Summary("Legende"), html.Div(id="map-legend")],
+                                id="map-legend-box",
+                                open=True,
+                                hidden=True,
+                                className="map-legend-box",
+                            ),
+                        ],
+                        className="map-container",
+                        # gets the focus when the details are closed (close_unit_details)
+                        tabIndex="-1",
+                    ),
+                    type="circle",
+                    # selecting a unit patches the figure quickly; no spinner for that
+                    delay_show=300,
                 ),
-                dbc.Col(
-                    html.Div(id="map-unit-details", children=details_placeholder(), className="map-unit-details"),
-                    xs=12,
-                    lg=5,
+                html.Div(
+                    [
+                        html.Button(
+                            id="map-unit-close",
+                            type="button",
+                            className="btn-close map-unit-close",
+                            title="Schließen",
+                            **{"aria-label": "Details schließen"},
+                        ),
+                        html.Div(id="map-unit-details"),
+                    ],
+                    id="map-unit-panel",
+                    hidden=True,
+                    className="map-unit-panel",
+                    role="region",
+                    **{"aria-label": "Daten der ausgewählten Einheit"},
                 ),
             ],
-            className="mt-2",
+            className="map-area",
         ),
     ],
     fluid=True,
@@ -416,7 +385,7 @@ maps_layout = dbc.Container(
 # all data of the maps page comes from the database
 no_database_layout = dbc.Container(
     [
-        page_header,
+        page_header("Karten", MAP_LEAD),
         dbc.Alert(
             "Die Karten sind nicht verfügbar: Für diese Installation ist keine Verbindung zur Datenbank eingerichtet.",
             color="warning",
@@ -507,28 +476,29 @@ def search_places(query, place_id):
 COORDINATES_HINT = "Das MaStR veröffentlicht Koordinaten erst ab 30 kW Nettonennleistung."
 
 
-def map_caption(shown: int, total: int) -> str | None:
-    """Note below the map; the counts are in the legend (not shown without units on the map)."""
+def map_caption(shown: int, total: int) -> str:
+    """Note above the map; the counts are in the legend (not shown without units on the map)."""
     if total == 0:
         return "Für diese Auswahl sind keine Einheiten registriert."
     if shown == 0:
         return f"Keine der {german_int(total)} Einheiten hat Koordinaten. {COORDINATES_HINT}"
     if shown < total:
-        return f"Einheiten ohne Koordinaten fehlen auf der Karte. {COORDINATES_HINT}"
-    return None
+        return f"{CLICK_HINT} Einheiten ohne Koordinaten fehlen auf der Karte. {COORDINATES_HINT}"
+    return CLICK_HINT
 
 
-# A new selection replaces the whole figure and the details of the previous
-# selection's unit; the view starts fresh, at the target Gemeinde of
+# A new selection replaces the whole figure and closes the details of the
+# previous selection's unit; the view starts fresh, at the target Gemeinde of
 # sync_selection if there is one. The Gemeinde search is disabled while the
 # map loads: a Gemeinde selected meanwhile would move the old figure, which
 # the new one replaces.
 @callback(
     Output("map-graph", "figure"),
     Output("map-caption", "children"),
-    Output("map-unit-details", "children"),
+    Output("map-unit-panel", "hidden"),
     Output("map-message", "children"),
     Output("map-legend", "children"),
+    Output("map-legend-box", "hidden"),
     Output("map-place-target", "data"),
     Input("dropdown-map-source", "value"),
     Input("dropdown-map-state", "value"),
@@ -544,10 +514,11 @@ def update_map(source, state, target):
         df, total = fetch_map_units(EnergySources(source), None if state == MAP_GERMANY else state)
     except database.DatabaseUnavailable as e:
         logger.warning("Could not load the units of %s in %s: %s", source, state, e)
-        return map_figure(), None, details_placeholder(), database_alert(e), None, None
+        return map_figure(), None, True, database_alert(e), None, True, None
     points = map_points(df, EnergySources(source))
     figure = map_figure(points, map_revision(source, state, place), places.view(place) if place else None)
-    return figure, map_caption(len(points), total), details_placeholder(), None, map_legend(points, total), None
+    legend = map_legend(points, total)
+    return figure, map_caption(len(points), total), True, None, legend, legend is None, None
 
 
 # a click on a status in the legend hides or shows its units; the legend is
@@ -571,7 +542,8 @@ def toggle_statuses(clicks, ids):
 # the unit is looked up by its MaStR number, so the details are still found
 # if the database has been updated since the map was loaded
 @callback(
-    Output("map-unit-details", "children", allow_duplicate=True),
+    Output("map-unit-details", "children"),
+    Output("map-unit-panel", "hidden", allow_duplicate=True),
     Output("map-graph", "figure", allow_duplicate=True),
     Input("map-graph", "clickData"),
     State("dropdown-map-source", "value"),
@@ -589,15 +561,44 @@ def show_unit_details(click_data, source, state):
         unit = fetch_unit(source, unit_id)
     except database.DatabaseUnavailable as e:
         logger.warning("Could not load unit %s: %s", unit_id, e)
-        return database_alert(e), no_update
+        return database_alert(e), False, no_update
     if unit is None:
         alert = dbc.Alert(
             "Die Einheit ist in den aktuellen Daten nicht mehr enthalten. Bitte die Seite neu laden.", color="warning"
         )
-        return alert, no_update
+        return alert, False, no_update
     row, eeg = unit
     # moves the selection marker (the first trace) below the clicked point
     selection = Patch()
     selection["data"][0]["lat"] = [points[0].get("lat")]
     selection["data"][0]["lon"] = [points[0].get("lon")]
-    return unit_details(row, source, eeg_section(row, source, eeg)), selection
+    return unit_details(row, source, eeg_section(row, source, eeg)), False, selection
+
+
+# Closing the details removes the selection marker. The click is forgotten,
+# so a click on the same unit shows its details again.
+@callback(
+    Output("map-unit-panel", "hidden", allow_duplicate=True),
+    Output("map-graph", "figure", allow_duplicate=True),
+    Output("map-graph", "clickData"),
+    Input("map-unit-close", "n_clicks"),
+    prevent_initial_call=True,
+)
+def close_unit_details(n_clicks):
+    selection = Patch()
+    selection["data"][0]["lat"] = []
+    selection["data"][0]["lon"] = []
+    return True, selection, None
+
+
+# The close button disappears with the details; the focus goes back to the
+# map instead of getting lost.
+clientside_callback(
+    """
+    function (nClicks) {
+        document.querySelector(".map-container")?.focus({preventScroll: true});
+    }
+    """,
+    Input("map-unit-close", "n_clicks"),
+    prevent_initial_call=True,
+)

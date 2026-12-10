@@ -21,6 +21,11 @@ def to_public_url(url: str) -> str:
     return url.replace(MASTR_STATIC_EXPORTS_URL, MASTR_STATIC_EXPORTS_PUBLIC_URL)
 
 
+def format_mib(size: float) -> str:
+    """File size in German notation: 1234.567 -> '1.234,57 MiB'."""
+    return f"{size:,.2f}".translate(str.maketrans(",.", ".,")) + " MiB"
+
+
 def latinify(input: str) -> str:
     umlauts = [("ä", "ae"), ("ü", "ue"), ("ö", "oe")]
     out = input

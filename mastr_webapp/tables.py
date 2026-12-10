@@ -1,19 +1,64 @@
-import json
 import logging
 from datetime import datetime
 
 import dash_bootstrap_components as dbc
-from dash import html, callback, Input, Output, dcc, no_update, State
+import pandas as pd
+from dash import Input, Output, State, callback, clientside_callback, dcc, html, no_update
 from dash.dash_table import DataTable
-from dash.dcc import Download
 from dash.exceptions import PreventUpdate
 
-from .strings import static_table_sources, static_table_states
-from .table_columns import to_display_frame
-from .util import *
+from .constants import DownloadFormats, EnergySources
+from .layout import filter_bar, filter_field, icon, page_header
+from .strings import download_format_names, static_table_sources, static_table_states
+from .table_columns import column_label, to_display_frame
+from .util import format_mib, get_download_url, replace_filetype_on_url, to_public_url
 from .util_web import MastrWebException, cached_file_size_mib, cached_read_csv, get_dataframe_version
 
 logger = logging.getLogger(__name__)
+
+# Colors of the table: the variables of the Bootstrap theme, so the table
+# follows the light and the dark theme. dash-table's own colors are set in
+# styles.css.
+TABLE_STYLE = {
+    "style_header": {
+        "backgroundColor": "var(--bs-tertiary-bg)",
+        "color": "var(--bs-emphasis-color)",
+        "fontWeight": "bold",
+        "borderBottom": "1px solid var(--bs-border-color)",
+    },
+    "style_filter": {"backgroundColor": "var(--bs-body-bg)", "color": "var(--bs-body-color)"},
+    "style_data": {
+        "backgroundColor": "var(--bs-body-bg)",
+        "color": "var(--bs-body-color)",
+        "borderBottom": "1px solid var(--bs-border-color-translucent)",
+    },
+    "style_data_conditional": [
+        {"if": {"row_index": "odd"}, "backgroundColor": "var(--bs-tertiary-bg)"},
+        # the clicked cell and the cells selected with the shift key
+        {
+            "if": {"state": "active"},
+            "backgroundColor": "rgba(var(--app-accent-rgb), 0.15)",
+            "border": "1px solid var(--app-accent)",
+        },
+        {
+            "if": {"state": "selected"},
+            "backgroundColor": "rgba(var(--app-accent-rgb), 0.1)",
+            "border": "1px solid rgba(var(--app-accent-rgb), 0.4)",
+        },
+    ],
+    "style_cell": {
+        # instead of the light grey lines of the list view
+        "borderTop": "1px solid var(--bs-border-color-translucent)",
+        "fontSize": "0.875rem",
+        "padding": "0.375rem 0.625rem",
+        "textAlign": "left",
+        "minWidth": "240px",
+        "width": "240px",
+        "maxWidth": "240px",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis",
+    },
+}
 
 
 def get_static_table(**props) -> DataTable:
@@ -24,6 +69,8 @@ def get_static_table(**props) -> DataTable:
         id="static-table",
         editable=False,
         filter_action="native",
+        # "enercon" finds "Enercon GmbH"; the button "Aa" of a column makes it case-sensitive
+        filter_options={"placeholder_text": "Filtern …", "case": "insensitive"},
         sort_action="native",
         sort_mode="multi",
         column_selectable="single",
@@ -35,62 +82,50 @@ def get_static_table(**props) -> DataTable:
         page_current=0,
         style_as_list_view=True,
         page_size=20,
-        # style_table={'overflowX': 'auto', 'minWidth': '100%', 'maxWidth' : "100%"},
-        style_table={"minWidth": "100%", "maxWidth": "100%"},
-        fixed_columns={"headers": True},
-        # fixed_rows={'headers': True},
-        style_header={
-            "backgroundColor": "rgb(210, 210, 210)",
-            "color": "black",
-            "fontWeight": "bold",
-            "textAlign": "center",
-        },
-        style_data_conditional=[
-            {
-                "if": {"row_index": "odd"},
-                "backgroundColor": "rgb(220, 220, 220)",
-            },
-            {
-                "if": {"state": "selected"},
-                "backgroundColor": "#00cc99",
-                "border": "0 px solid white",
-            },
-        ],
-        style_cell={
-            "padding-right": "10px",
-            "padding-left": "10px",
-            "minWidth": "240px",
-            "width": "240px",
-            "maxWidth": "240px",
-            "overflow": "hidden",
-            "textOverflow": "ellipsis",
-        },
+        # the header and the filter row stay visible while the rows scroll
+        # within the height of the window
+        fixed_rows={"headers": True},
+        style_table={"minWidth": "100%", "maxWidth": "100%", "maxHeight": "65vh"},
         tooltip_delay=500,
         tooltip_duration=None,
         data=[],
         columns=[],
         tooltip_data=[],
+        tooltip_header={},
         style_cell_conditional=[],
+        **TABLE_STYLE,
     )
     defaults.update(props)
+    # dash-table fails to render fixed rows without columns (the empty table
+    # of the layout and the one after a load error)
+    if not defaults["columns"]:
+        defaults["fixed_rows"] = {"headers": False}
     return DataTable(**defaults)
 
 
 def text_width(text: str) -> int:
     """Estimated pixel width needed to show the text in a table cell.
 
-    Calibrated against the real rendering (dash-table's default font stack
-    resolves to DejaVu Sans on Linux, at the Bootstrap body size of 16px,
-    bold): the widest headers need about 10.6px per character, plus 20px
-    cell padding and a small margin.
+    Calibrated against the real rendering (Lato at 0.875rem): texts need
+    about 6 to 7.3px per character, also the bold headers; estimated with
+    7.5px to be on the safe side, plus 20px cell padding and 16px for the
+    sort icon of the headers.
     """
-    return round(len(text) * 10.6) + 24
+    return round(len(text) * 7.5) + 36
 
 
 def column_width(name: str) -> int:
     """Estimated pixel width needed to show the full column header. Columns
     never shrink below the default width of 240px."""
     return max(240, text_width(name))
+
+
+def table_csv_url(source: str, state: str) -> str:
+    return get_download_url(EnergySources(source), state, DownloadFormats.CSV)
+
+
+# the tables the client may export rows of (the URL comes from the client)
+TABLE_URLS = {table_csv_url(source, state) for source in static_table_sources for state in static_table_states}
 
 
 def static_table_url(source, state) -> str:
@@ -102,7 +137,114 @@ def static_table_url(source, state) -> str:
     """
     if source not in static_table_sources or state not in static_table_states:
         raise PreventUpdate
-    return get_download_url(EnergySources(source), state, DownloadFormats.CSV)
+    return table_csv_url(source, state)
+
+
+dropdown_source = dcc.Dropdown(
+    static_table_sources,
+    EnergySources.WIND.value,
+    id="dropdown-table-source",
+    searchable=False,
+    clearable=False,
+)
+
+dropdown_state = dcc.Dropdown(
+    static_table_states,
+    static_table_states[0],
+    id="state-table-dropdown",
+    searchable=False,
+    clearable=False,
+)
+
+
+def menu_item_id(download_format: DownloadFormats) -> str:
+    """Id of the menu entry of the whole table in the format: "menu-static-csv"."""
+    return f"menu-static-{download_format.name.lower()}"
+
+
+def download_menu() -> dbc.DropdownMenu:
+    """The downloads of the table: the whole table in the formats of the
+    exports (links, see update_download_links) and the selected or filtered
+    rows as CSV (created by download_selected_rows, download_filtered_rows)."""
+    return dbc.DropdownMenu(
+        [
+            dbc.DropdownMenuItem("Gesamte Tabelle", header=True),
+            *[
+                dbc.DropdownMenuItem(name, id=menu_item_id(download_format), disabled=True)
+                for download_format, name in download_format_names.items()
+            ],
+            dbc.DropdownMenuItem(divider=True),
+            dbc.DropdownMenuItem("Als CSV, mit allen Spalten", header=True),
+            dbc.DropdownMenuItem("Ausgewählte Zeilen", id="menu-static-selected", disabled=True),
+            dbc.DropdownMenuItem("Gefilterte Zeilen", id="menu-static-filtered", disabled=True),
+        ],
+        id="menu-static-download",
+        label=[icon("download"), html.Span("Herunterladen", className="ms-2")],
+        color="primary",
+        align_end=True,
+    )
+
+
+# above the table: the numbers of rows, the clearing of the selection and the downloads
+table_toolbar = html.Div(
+    [
+        html.Div(id="static-table-counts", className="table-counts"),
+        html.Div(
+            [
+                # a status region that stays in the page, so screen readers
+                # announce its text when it changes
+                html.Span(
+                    [
+                        html.Span(
+                            id="static-export-spinner",
+                            hidden=True,
+                            className="spinner-border spinner-border-sm me-2",
+                            **{"aria-hidden": "true"},
+                        ),
+                        html.Span(id="static-export-status"),
+                    ],
+                    role="status",
+                    className="small text-body-secondary",
+                ),
+                dbc.Button(
+                    [icon("x-lg"), html.Span("Auswahl aufheben", className="ms-2")],
+                    id="button-static-erase",
+                    color="secondary",
+                    outline=True,
+                    style={"display": "none"},
+                ),
+                download_menu(),
+            ],
+            className="table-actions",
+        ),
+    ],
+    className="table-toolbar",
+)
+
+tables_div = dbc.Container(
+    [
+        page_header(
+            "Tabellen",
+            "Anlagen aus dem Marktstammdatenregister der Bundesnetzagentur. Die Pfeile neben den Spaltennamen "
+            "sortieren, die Zeile darunter filtert, z. B. mit „> 3000“ oder „enercon“.",
+        ),
+        filter_bar(filter_field("Energieträger", dropdown_source), filter_field("Bundesland", dropdown_state)),
+        table_toolbar,
+        # messages of the downloads of the menu
+        html.Div(id="static-download-message"),
+        dcc.Loading(
+            # the callback replaces the whole table on every table switch, so
+            # filter, sort and selection start fresh for the new table
+            html.Div(id="static-table-container", children=[get_static_table()]),
+            type="circle",
+        ),
+        dcc.Download(id="download-static-selected"),
+        dcc.Download(id="download-static-filtered"),
+        # URL, version and number of rows of the table the client has loaded
+        dcc.Store(id="stored-static-table"),
+    ],
+    fluid=True,
+)
 
 
 # update static table via dropdowns: a fresh table instance is created on every
@@ -120,15 +262,16 @@ def update_output(source, state):
     except MastrWebException as e:
         logger.error("Could not load table %s: %s", table_url, e)
         alert = dbc.Alert("Die Tabelle konnte nicht geladen werden. Bitte später erneut versuchen.", color="danger")
-        # an empty table, so the download buttons have nothing to export
+        # an empty table, so the downloads have nothing to export
         return [alert, get_static_table()], None
     # only the configured columns are displayed; the full dataframe stays in
-    # the cache and is used by the download buttons (all columns)
+    # the cache and is used by the downloads (all columns)
     display_df = to_display_frame(df)
     records = display_df.to_dict("records")
-    columns = [{"name": i, "id": i, "deletable": False, "selectable": False} for i in display_df.columns]
+    labels = {column: column_label(column) for column in display_df.columns}
+    columns = [{"name": labels[column], "id": column, "deletable": False, "selectable": False} for column in labels]
     # widen columns whose header does not fit the default width of 240px
-    widths = {name: column_width(name) for name in display_df.columns}
+    widths = {column: column_width(label) for column, label in labels.items()}
     # tooltips only for text that is probably cut off (with an ellipsis);
     # tooltips for all cells would more than double the response size
     tooltip_data = [
@@ -139,175 +282,122 @@ def update_output(source, state):
         }
         for row in records
     ]
+    # the CSV names are the names in the downloads
+    tooltip_header = {column: f"Spalte in den Downloads: {column}" for column in labels}
     style_cell_conditional = [
         {
-            "if": {"column_id": name},
+            "if": {"column_id": column},
             "minWidth": f"{width}px",
             "width": f"{width}px",
             "maxWidth": f"{width}px",
         }
-        for name, width in widths.items()
+        for column, width in widths.items()
+    ]
+    # numbers are right-aligned, so their digits line up (not the headers:
+    # the sort icon stays next to the name)
+    style_data_conditional = TABLE_STYLE["style_data_conditional"] + [
+        {"if": {"column_id": column}, "textAlign": "right"}
+        for column in display_df.columns
+        if pd.api.types.is_numeric_dtype(display_df[column])
     ]
 
     table = get_static_table(
         data=records,
         columns=columns,
         tooltip_data=tooltip_data,
+        tooltip_header=tooltip_header,
         style_cell_conditional=style_cell_conditional,
+        style_data_conditional=style_data_conditional,
     )
     # the version identifies the data the client sees, for the downloads
-    return [table], {"url": table_url, "version": version}
-
-
-def get_static_table_download() -> dbc.Row:
-    return dbc.Row(
-        id="div-static-download-buttons",
-        children=[
-            dbc.Col(
-                html.A(
-                    dbc.Button(
-                        "Datensatz als CSV (.csv)",
-                        id="button-static-download-dataset",
-                        color="light",
-                    ),
-                    id="link-static-download-dataset",
-                ),
-                width="auto",
-                className="me-2",
-            ),
-            dbc.Col(
-                html.A(
-                    dbc.Button(
-                        "Datensatz als Excel (.xlsx)",
-                        id="button-static-download-excel",
-                        color="light",
-                    ),
-                    id="link-static-download-excel",
-                ),
-                width="auto",
-                className="me-2",
-            ),
-            dbc.Col(
-                html.A(
-                    dbc.Button(
-                        "Datensatz als Parquet (.parq)",
-                        id="button-static-download-parquet",
-                        color="light",
-                    ),
-                    id="link-static-download-parquet",
-                ),
-                width="auto",
-                className="me-2",
-            ),
-            dbc.Col(
-                dcc.Loading(
-                    id="loading-button-static-selected",
-                    children=[
-                        dbc.Button(
-                            "Auswahl als CSV (0)",
-                            id="button-static-selected",
-                            color="light",
-                        ),
-                        Download(id="download-static-selected"),
-                    ],
-                    type="circle",
-                    delay_show=300,
-                    className="loading-button",
-                    overlay_style={"visibility": "visible", "filter": "blur(2px)"},
-                ),
-                width="auto",
-                className="me-2",
-            ),
-            dbc.Col(
-                dcc.Loading(
-                    id="loading-button-static-filtered",
-                    children=[
-                        dbc.Button(
-                            "Filterergebnis als CSV",
-                            id="button-static-filtered",
-                            color="light",
-                        ),
-                        Download(id="download-static-filtered"),
-                    ],
-                    type="circle",
-                    delay_show=300,
-                    className="loading-button",
-                    overlay_style={"visibility": "visible", "filter": "blur(2px)"},
-                ),
-                width="auto",
-                className="me-2",
-            ),
-            dbc.Col(
-                dbc.Button(
-                    "Auswahl aufheben",
-                    id="button-static-erase",
-                    color="light",
-                ),
-                width="auto",
-                className="me-2",
-            ),
-        ],
-    )
+    return [table], {"url": table_url, "version": version, "rows": len(records)}
 
 
 @callback(
-    Output("link-static-download-dataset", "href"),
-    Output("button-static-download-dataset", "children"),
-    Output("link-static-download-excel", "href"),
-    Output("button-static-download-excel", "children"),
-    Output("link-static-download-parquet", "href"),
-    Output("button-static-download-parquet", "children"),
+    *[
+        Output(menu_item_id(download_format), prop)
+        for download_format in download_format_names
+        for prop in ("href", "children", "disabled")
+    ],
     Input("dropdown-table-source", "value"),
     Input("state-table-dropdown", "value"),
 )
-def update_download_buttons(source, state):
+def update_download_links(source, state):
+    """The links to the exports of the table, with their sizes; disabled
+    for an export that is not available."""
     table_url = static_table_url(source, state)
-    excel_url = replace_filetype_on_url(table_url, ".xlsx")
-    parq_url = replace_filetype_on_url(table_url, ".parq")
-
-    csv_pub, excel_pub, parq_pub = to_public_url(table_url), to_public_url(excel_url), to_public_url(parq_url)
-
-    csv_size = cached_file_size_mib(table_url)
-    excel_size = cached_file_size_mib(excel_url)
-    parq_size = cached_file_size_mib(parq_url)
-
-    csv_label = f"Datensatz als CSV (.csv, {csv_size:.2f} MiB)" if csv_size is not None else "Datensatz als CSV (.csv, nicht verfügbar)"
-    excel_label = f"Datensatz als Excel (.xlsx, {excel_size:.2f} MiB)" if excel_size is not None else "Datensatz als Excel (.xlsx, nicht verfügbar)"
-    parq_label = f"Datensatz als Parquet (.parq, {parq_size:.2f} MiB)" if parq_size is not None else "Datensatz als Parquet (.parq, nicht verfügbar)"
-
-    return (
-        csv_pub,
-        csv_label,
-        excel_pub,
-        excel_label,
-        parq_pub,
-        parq_label,
-    )
+    values = []
+    for download_format, name in download_format_names.items():
+        url = replace_filetype_on_url(table_url, download_format.value)
+        size = cached_file_size_mib(url)
+        if size is None:
+            values += [None, f"{name} (nicht verfügbar)", True]
+        else:
+            values += [to_public_url(url), f"{name} ({format_mib(size)})", False]
+    return values
 
 
-# selected_rows are indices into the table data, i.e. into the dataframe;
-# derived_virtual_selected_rows would be positions in the filtered and sorted
-# view. The callback also fires for every new table instance (empty selection).
-@callback(
-    Output("button-static-selected", "children"),
-    Output("stored-selected-rows", "data"),
+# The numbers of rows above the table and in the menu, and the button that
+# clears the selection (only shown with a selection). In the browser: the
+# filtered rows (derived_virtual_indices) are a list of all their indices.
+clientside_callback(
+    """
+    function (filtered, selected, table) {
+        const number = (n) => n.toLocaleString("de-DE");
+        const units = (n) => `${number(n)} ${n === 1 ? "Einheit" : "Einheiten"}`;
+        if (!table) {
+            return ["", "Ausgewählte Zeilen", true, "Gefilterte Zeilen", true, {display: "none"}];
+        }
+        const shown = filtered ? filtered.length : table.rows;
+        const chosen = selected ? selected.length : 0;
+        let counts = shown === table.rows ? units(table.rows) : `${number(shown)} von ${units(table.rows)} (gefiltert)`;
+        if (chosen) {
+            counts += ` · ${number(chosen)} ausgewählt`;
+        }
+        return [
+            counts,
+            `Ausgewählte Zeilen (${number(chosen)})`,
+            chosen === 0,
+            `Gefilterte Zeilen (${number(shown)})`,
+            shown === 0,
+            chosen ? {} : {display: "none"},
+        ];
+    }
+    """,
+    Output("static-table-counts", "children"),
+    Output("menu-static-selected", "children"),
+    Output("menu-static-selected", "disabled"),
+    Output("menu-static-filtered", "children"),
+    Output("menu-static-filtered", "disabled"),
+    Output("button-static-erase", "style"),
+    Input("static-table", "derived_virtual_indices"),
     Input("static-table", "selected_rows"),
-    prevent_initial_call=True,
+    Input("stored-static-table", "data"),
 )
-def update_button_row_counter(rows):
-    if rows is None:
-        return no_update
-    else:
-        return f"Auswahl als CSV ({len(rows)})", json.dumps(rows)
+
+
+def row_numbers(rows) -> list[int]:
+    """The rows (from the client) as sorted row numbers, in the order of the
+    table; no update for anything else than a non-empty list of row numbers."""
+    if not isinstance(rows, list) or not rows:
+        raise PreventUpdate
+    if not all(isinstance(row, int) and not isinstance(row, bool) and row >= 0 for row in rows):
+        raise PreventUpdate
+    return sorted(rows)
 
 
 def send_rows(stored_table, rows: list[int]):
     """CSV download of the given rows (all columns) of the table the client
-    has loaded, and the message to show below the buttons (None on success)."""
+    has loaded, and the message to show above the table (None on success).
+    The table (URL and version, see update_output) comes from the client:
+    only the tables of the page are loaded."""
+    url = stored_table.get("url") if isinstance(stored_table, dict) else None
+    if not isinstance(url, str) or url not in TABLE_URLS:
+        raise PreventUpdate
     try:
-        df = get_dataframe_version(stored_table["url"], stored_table["version"])
+        df = get_dataframe_version(url, stored_table.get("version"))
     except MastrWebException as e:
-        logger.error("Could not load table %s for export: %s", stored_table["url"], e)
+        logger.error("Could not load table %s for export: %s", url, e)
         return no_update, download_alert(
             "Der Export ist derzeit nicht möglich. Bitte später erneut versuchen.", "danger"
         )
@@ -337,52 +427,57 @@ def clear_download_message(source, state):
     return None
 
 
+# while an export is created, the menu is disabled and a note is shown
+EXPORT_RUNNING = [
+    (Output("static-export-spinner", "hidden"), False, True),
+    (Output("static-export-status", "children"), "Export wird erstellt …", None),
+    (Output("menu-static-download", "disabled"), True, False),
+]
+
+
 # download selected rows
 @callback(
     Output("download-static-selected", "data"),
     Output("static-download-message", "children", allow_duplicate=True),
-    Input("button-static-selected", "n_clicks"),
+    Input("menu-static-selected", "n_clicks"),
+    State("static-table", "selected_rows"),
     State("stored-static-table", "data"),
-    State("stored-selected-rows", "data"),
+    running=EXPORT_RUNNING,
     prevent_initial_call=True,
 )
-def download_selected_rows(n_clicks, stored_table, stored_selected_rows):
-    if stored_table is None or stored_selected_rows is None:
-        return no_update
-    rows = json.loads(stored_selected_rows)
-
-    if len(rows) <= 0:
-        return no_update
-
-    rows = sorted(rows)
-
-    return send_rows(stored_table, rows)
+def download_selected_rows(n_clicks, selected_rows, stored_table):
+    if not n_clicks:
+        raise PreventUpdate
+    return send_rows(stored_table, row_numbers(selected_rows))
 
 
-# download filtered rows
+# download filtered rows, in the order of the table (not the sorting of the client)
 @callback(
     Output("download-static-filtered", "data"),
-    Output("button-static-filtered", "n_clicks"),
     Output("static-download-message", "children", allow_duplicate=True),
-    Input("button-static-filtered", "n_clicks"),
+    Input("menu-static-filtered", "n_clicks"),
     State("static-table", "derived_virtual_indices"),
     State("stored-static-table", "data"),
+    running=EXPORT_RUNNING,
     prevent_initial_call=True,
 )
-def download_filtered_rows(n_clicks, filtered_row_ids, stored_table):
-    if n_clicks is None:
-        return no_update
+def download_filtered_rows(n_clicks, filtered_rows, stored_table):
+    if not n_clicks:
+        raise PreventUpdate
+    return send_rows(stored_table, row_numbers(filtered_rows))
 
-    if stored_table is None or filtered_row_ids is None:
-        return no_update
 
-    if len(filtered_row_ids) <= 0:
-        return no_update
-
-    filtered_rows = sorted(filtered_row_ids)
-
-    download, message = send_rows(stored_table, filtered_rows)
-    return download, None, message
+# The button disappears with the selection; the focus goes on to the menu
+# instead of getting lost.
+clientside_callback(
+    """
+    function (nClicks) {
+        document.querySelector("#menu-static-download .dropdown-toggle")?.focus();
+    }
+    """,
+    Input("button-static-erase", "n_clicks"),
+    prevent_initial_call=True,
+)
 
 
 # erase selected rows
@@ -392,7 +487,6 @@ def download_filtered_rows(n_clicks, filtered_row_ids, stored_table):
     prevent_initial_call=True,
 )
 def erase_selected_rows(n_clicks):
-    if n_clicks is None:
-        return no_update
-    else:
-        return []
+    if not n_clicks:
+        raise PreventUpdate
+    return []

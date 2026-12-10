@@ -7,7 +7,7 @@ Punkte der jeweiligen Einheiten, diese sind mit vielen Metadaten angereichert (A
 Der öffentliche Tile-Server läuft unter **{{TILES_URL}}** und ist für jeden frei nutzbar. Möchte man z.B. den Layer
 für Windenergie nutzen, verwendet man die URL {{TILES_URL}}/tiles.wind/{z}/{x}/{y}.
 
-### Endpunkte
+## Endpunkte
 
 Folgende Endpunkte bietet der Tile-Server an, hier am Beispiel vom Energieträger Wind (`tiles.wind`). Die Übersicht
 über alle verfügbaren Layer ist in der Tabelle [Layer und Zoomstufen](#layer-und-zoomstufen) zu finden.
@@ -18,20 +18,20 @@ Folgende Endpunkte bietet der Tile-Server an, hier am Beispiel vom Energieträge
 | `GET /tiles.wind`             | TileJSON eines Layers (Kachel-URL, Zoom, Bounds, Attribution, Felder) |
 | `GET /tiles.wind/{z}/{x}/{y}` | die Kachel                                                            |
 
-#### TileJSON
+### TileJSON
 
 Für jeden Layer steht eine TileJson zur Verfügung die, die wichtigstem Metadaten für den jeweiligen Layer enthält, wie
 z.B.: `tiles`-URL, `description`, `minzoom`/`maxzoom`, `bounds`, `center`, `attribution` (MaStR-Datenlizenz
 dl-de/by-2-0), `format` (`pbf`), `scheme` (`xyz`) und `vector_layers` mit allen Feldnamen und Typen (`String`, `Number`,
 `Boolean`).
 
-#### Kacheln/Tiles
+### Kacheln/Tiles
 
 Die Kachel-URL hat keine Endung; `…/{z}/{x}/{y}.pbf` leitet mit `301` auf die endungslose URL um, ebenso ein
 `/tiles/`-Präfix. Eine Kachel ohne Punkte antwortet mit `204 No Content`. Koordinaten außerhalb der Zoomstufe (`x` oder
 `y` ≥ 2^z) antworten ebenfalls `204`.
 
-### Layer und Zoomstufen
+## Layer und Zoomstufen
 
 Ein Layer je Energieträger, jeweils als Quelle `tiles.<layer>`. Alle Layer liefern die Zoomstufen 0–14 aus, aber in
 niedrigeren Zoomstufen nur gebündelte Informationen. Z.B. sind die einzelnen Einheiten (Features) beim Energieträger
@@ -53,7 +53,7 @@ die Attribute `anzahl` und die aggregierte Leistung aller Solaranlagen in dieser
 | `tiles.gasverbraucher`   | Gasverbraucher                                       | 0–14 | z0–6 je Rasterzelle (`anzahl`, `kw`), ab z7 einzeln  |
 | `tiles.stromverbraucher` | Stromverbrauchseinheiten                             | 0–14 | z0–6 je Rasterzelle (`anzahl`), ab z7 einzeln        |
 
-### Attribute
+## Attribute
 
 Jedes Feature hat `mastr_nr`, `name`, `kw` (Nettonennleistung; bei Gaserzeugern, Gas- und Stromspeichern die jeweilige
 Leistungsspalte, `tiles.stromverbraucher` hat keine Leistungsspalte und daher kein `kw`), `status` (Betriebsstatus als
@@ -78,14 +78,14 @@ In den Strom-Erzeugungs- und Speichertabellen zusätzlich `brutto_kw`, `fernsteu
 | `tiles.gasverbraucher`   | `dient_der_stromerzeugung`                                                                                                                                                                                                                                                                                                                  |
 | `tiles.stromverbraucher` | `anzahl_groesser_50mw`                                                                                                                                                                                                                                                                                                                      |
 
-### CLient
+## Clients
 
-#### QGIS
+### QGIS
 
 *Layer → Add Layer → Add Vector Tile Layer → New Generic Connection*, URL `{{TILES_URL}}/tiles.wind/{z}/{x}/{y}`,
 Zoom 0–14, Style URL leer. Für die anderen Energieträger nur `tiles.wind` ersetzt werden siehe Laxer-Tabelle.
 
-#### MapLibre GL JS
+### MapLibre GL JS
 
 Am besten man benutzt einfach das TileJSON-URL als Quelle. MapLibre liest dann Zoombereich, Bounds, Attribution und
 Felder direkt aus dem JSON:
@@ -94,13 +94,13 @@ Felder direkt aus dem JSON:
 map.addSource("mastr-wind", {type: "vector", url: "{{TILES_URL}}/tiles.wind"});
 ```
 
-#### curl
+### curl
 
 ```bash
 curl -s "{{TILES_URL}}/tiles.wind/10/541/342" -o tile.pbf
 ```
 
-### Aktualität und Caching
+## Aktualität und Caching
 
 Die Daten stammen aus dem **täglichen** import des Marktsatammdatenregisters der Bundesnetzargentur.
 Der Zeitpunkt des letzten Imports kann
@@ -108,6 +108,6 @@ Der Zeitpunkt des letzten Imports kann
 Kacheln für 24 h im Cache, nach jedem Import wird der gesamte Cache geleert, damit sofort die aktuellsten Daten
 ausgeliefert werden.
 
-### Wichtig
+## Wichtig
 
 Enthalten sind nur Einheiten mit Koordinaten – das MaStR veröffentlicht Koordinaten erst ab 30 kW Nettonennleistung.

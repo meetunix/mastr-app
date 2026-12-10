@@ -1,4 +1,5 @@
-The Bootstrap and Bootswatch Flatly CSS in this directory are licensed under the MIT License.
+The Bootstrap and Bootswatch Flatly CSS and the Bootstrap Icons in icons.css in this directory are licensed
+under the MIT License.
 
 Bootstrap v5.3.6
 Copyright 2011-2025 The Bootstrap Authors
@@ -7,6 +8,10 @@ https://github.com/twbs/bootstrap/blob/main/LICENSE
 Bootswatch v5.3.6 (Flatly theme)
 Copyright 2012-2025 Thomas Park
 https://github.com/thomaspark/bootswatch
+
+Bootstrap Icons v1.11.3
+Copyright (c) 2019-2024 The Bootstrap Authors
+https://github.com/twbs/icons/blob/main/LICENSE
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
