@@ -1,7 +1,7 @@
-Mastr-Tool bietet standardmäßig einen vollumfänglichem Tile-Server zur Anbindung an beliebige GIS-Anwendungen an.
+Mastr-Tool bietet standardmäßig einen vollumfänglichen Tile-Server zur Anbindung an beliebige GIS-Anwendungen an.
 
 Der Tile-Server liefert die Einheiten des Marktstammdatenregisters im **Mapbox Vector Tiles (MVT)**-Format. Für jeden
-Energieträger (Wind, Solar, Verbernnung, ...) existiert je ein Layer. Eine ausgelfierte Kachel (tile) enthält nur die
+Energieträger (Wind, Solar, Verbrennung, ...) existiert je ein Layer. Eine ausgelieferte Kachel (tile) enthält nur die
 Punkte der jeweiligen Einheiten, diese sind mit vielen Metadaten angereichert (Attributtabelle weiter unten).
 
 Der öffentliche Tile-Server läuft unter **{{TILES_URL}}** und ist für jeden frei nutzbar. Möchte man z.B. den Layer
@@ -10,7 +10,7 @@ für Windenergie nutzen, verwendet man die URL {{TILES_URL}}/tiles.wind/{z}/{x}/
 ## Endpunkte
 
 Folgende Endpunkte bietet der Tile-Server an, hier am Beispiel vom Energieträger Wind (`tiles.wind`). Die Übersicht
-über alle verfügbaren Layer ist in der Tabelle [Layer und Zoomstufen](#layer-und-zoomstufen) zu finden.
+über alle verfügbaren Layer ist in der Tabelle im Abschnitt „Layer und Zoomstufen“ zu finden.
 
 | Adresse                       | Inhalt                                                                |
 |-------------------------------|-----------------------------------------------------------------------|
@@ -20,7 +20,7 @@ Folgende Endpunkte bietet der Tile-Server an, hier am Beispiel vom Energieträge
 
 ### TileJSON
 
-Für jeden Layer steht eine TileJson zur Verfügung die, die wichtigstem Metadaten für den jeweiligen Layer enthält, wie
+Für jeden Layer steht ein TileJSON zur Verfügung, das die wichtigsten Metadaten für den jeweiligen Layer enthält, wie
 z.B.: `tiles`-URL, `description`, `minzoom`/`maxzoom`, `bounds`, `center`, `attribution` (MaStR-Datenlizenz
 dl-de/by-2-0), `format` (`pbf`), `scheme` (`xyz`) und `vector_layers` mit allen Feldnamen und Typen (`String`, `Number`,
 `Boolean`).
@@ -83,11 +83,11 @@ In den Strom-Erzeugungs- und Speichertabellen zusätzlich `brutto_kw`, `fernsteu
 ### QGIS
 
 *Layer → Add Layer → Add Vector Tile Layer → New Generic Connection*, URL `{{TILES_URL}}/tiles.wind/{z}/{x}/{y}`,
-Zoom 0–14, Style URL leer. Für die anderen Energieträger nur `tiles.wind` ersetzt werden siehe Laxer-Tabelle.
+Zoom 0–14, Style URL leer. Für die anderen Energieträger muss nur `tiles.wind` ersetzt werden, siehe Layer-Tabelle.
 
 ### MapLibre GL JS
 
-Am besten man benutzt einfach das TileJSON-URL als Quelle. MapLibre liest dann Zoombereich, Bounds, Attribution und
+Am besten benutzt man einfach die TileJSON-URL als Quelle. MapLibre liest dann Zoombereich, Bounds, Attribution und
 Felder direkt aus dem JSON:
 
 ```js
@@ -102,9 +102,9 @@ curl -s "{{TILES_URL}}/tiles.wind/10/541/342" -o tile.pbf
 
 ## Aktualität und Caching
 
-Die Daten stammen aus dem **täglichen** import des Marktsatammdatenregisters der Bundesnetzargentur.
+Die Daten stammen aus dem **täglichen** Import des Marktstammdatenregisters der Bundesnetzagentur.
 Der Zeitpunkt des letzten Imports kann
-[hier](https://mastr-static.nachtsieb.de/export/import_timestamp) angefragt werden. Der Tile-Server hält die
+[hier]({{IMPORT_TIMESTAMP_URL}}) angefragt werden. Der Tile-Server hält die
 Kacheln für 24 h im Cache, nach jedem Import wird der gesamte Cache geleert, damit sofort die aktuellsten Daten
 ausgeliefert werden.
 

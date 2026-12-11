@@ -69,6 +69,14 @@ MIN_PAGE_SIZE = 10
 MAX_PAGE_SIZE = 100
 
 
+def valid_page_size(page_size) -> int:
+    """The rows per page of the table shown (from the client: anything), the
+    default if they are not a number of rows within the limits."""
+    if isinstance(page_size, int) and not isinstance(page_size, bool) and MIN_PAGE_SIZE <= page_size <= MAX_PAGE_SIZE:
+        return page_size
+    return DEFAULT_PAGE_SIZE
+
+
 def get_static_table(**props) -> DataTable:
     """Create the static table. Props override the defaults, so the callback
     can build a fully populated, fresh instance on every table switch (a fresh
@@ -253,22 +261,26 @@ tables_div = dbc.Container(
 
 
 # update static table via dropdowns: a fresh table instance is created on every
-# switch, so the filter row, sorting and selection start empty for the new table
+# switch, so the filter row, sorting and selection start empty for the new table.
+# It keeps the rows per page that the browser has fitted into the window, so
+# the new table isn't rendered twice (see the rows per page).
 @callback(
     Output("static-table-container", "children"),
     Output("stored-static-table", "data"),
     Input("dropdown-table-source", "value"),
     Input("state-table-dropdown", "value"),
+    State("static-table", "page_size"),
 )
-def update_output(source, state):
+def update_output(source, state, page_size):
     table_url = static_table_url(source, state)
+    page_size = valid_page_size(page_size)
     try:
         df, version = cached_read_csv(table_url)
     except MastrWebException as e:
         logger.error("Could not load table %s: %s", table_url, e)
         alert = dbc.Alert("Die Tabelle konnte nicht geladen werden. Bitte später erneut versuchen.", color="danger")
         # an empty table, so the downloads have nothing to export
-        return [alert, get_static_table()], None
+        return [alert, get_static_table(page_size=page_size)], None
     # only the configured columns are displayed; the full dataframe stays in
     # the cache and is used by the downloads (all columns)
     display_df = to_display_frame(df)
@@ -307,6 +319,7 @@ def update_output(source, state):
     ]
 
     table = get_static_table(
+        page_size=page_size,
         data=records,
         columns=columns,
         tooltip_data=tooltip_data,
@@ -382,9 +395,10 @@ clientside_callback(
 
 
 # Rows per page: as many as fit into the window, measured in the browser
-# when a table is loaded and when the window changes its size. The first row
-# shown stays on the page shown. Until a table has been shown, the heights of
-# its rows are the ones of the styles (Lato, 0.875rem).
+# when a table is loaded and when the window or the page above the table
+# changes its size. The first row shown stays on the page shown. Until a table
+# has been shown, the heights of its rows are the ones of the styles (Lato,
+# 0.875rem).
 clientside_callback(
     f"""
     function (table, windowSize, pageCurrent, pageSize) {{
@@ -400,10 +414,19 @@ clientside_callback(
                 }}, 150);
             }};
             window.addEventListener("resize", window.mastrTableResize);
+            window.mastrTableObserver = new ResizeObserver(window.mastrTableResize);
         }}
         const container = document.getElementById("static-table-container");
         if (!container) {{
             return [dash_clientside.no_update, dash_clientside.no_update];
+        }}
+        // The table moves when something above it changes its height, e.g. the
+        // dropdowns or the web font loaded after the first fit: the page is observed.
+        const page = container.closest(".container-fluid");
+        if (page && window.mastrTablePage !== page) {{
+            window.mastrTablePage = page;
+            window.mastrTableObserver.disconnect();
+            window.mastrTableObserver.observe(page);
         }}
         const height = (selector, fallback) =>
             container.querySelector(selector)?.getBoundingClientRect().height || fallback;

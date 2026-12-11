@@ -45,15 +45,17 @@ class EnergySources(Enum):
     STROMVERBRAUCHER = "Stromverbraucher-Einheiten"
 
 
+# the names of the states are shown; the names of the export files are
+# made from them (util.latinify)
 _states = {
     "MV": "Mecklenburg-Vorpommern",
     "NI": "Niedersachsen",
-    "BW": "Baden-Wuerttemberg",
+    "BW": "Baden-Württemberg",
     "BY": "Bayern",
     "BB": "Brandenburg",
     "HB": "Bremen",
     "HH": "Hamburg",
-    "NW": "Nordrhein-westfalen",
+    "NW": "Nordrhein-Westfalen",
     "SA": "Sachsen",
     "ST": "Sachsen-Anhalt",
     "SH": "Schleswig-Holstein",
@@ -61,7 +63,7 @@ _states = {
     "HE": "Hessen",
     "RP": "Rheinland-Pfalz",
     "SL": "Saarland",
-    "TH": "Thueringen",
+    "TH": "Thüringen",
 }
 
 _nation = {"DE": "Deutschland"}

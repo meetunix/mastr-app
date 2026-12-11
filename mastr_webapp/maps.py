@@ -28,20 +28,37 @@ OTHER_STATUS_COLOR = "#2c3e50"
 SELECTED_COLOR = "#e74c3c"
 
 GERMANY_CENTER = {"lat": 51.16, "lon": 10.45}
-# Size of the map in pixels assumed for the initial zoom level (the server
-# doesn't know the window). The map is as wide as the window and on large
-# screens about 600 px high: with 700 px, a state fits on a tablet too;
-# wider screens show more of its surroundings, phones cut its sides.
+# The initial zoom level fits the points into the map as large as the browser
+# shows it (see map_size). Without a size from the browser, this one is
+# assumed: a tablet's.
 MAP_WIDTH_PX = 700
 MAP_HEIGHT_PX = 600
+# a size from the browser outside these bounds (phones to 8K screens) is cut
+MIN_MAP_PX, MAX_MAP_PX = 200, 8000
 
 
 def german_int(n: int) -> str:
     return f"{n:,}".replace(",", ".")
 
 
-def map_view(lat: pd.Series, lon: pd.Series) -> tuple[dict, float]:
-    """Center and zoom level that show (nearly) all points.
+def map_size(selection: dict) -> tuple[float, float]:
+    """Width and height of the map in pixels, as measured in the browser (the
+    selection of the client: anything), within sane bounds; the assumed size
+    if the browser hasn't measured it."""
+
+    def pixels(value, default: int) -> float:
+        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+            return default
+        return min(max(value, MIN_MAP_PX), MAX_MAP_PX)
+
+    return pixels(selection.get("width"), MAP_WIDTH_PX), pixels(selection.get("height"), MAP_HEIGHT_PX)
+
+
+def map_view(
+    lat: pd.Series, lon: pd.Series, width: float = MAP_WIDTH_PX, height: float = MAP_HEIGHT_PX
+) -> tuple[dict, float]:
+    """Center and zoom level that show (nearly) all points on a map of the
+    given size in pixels.
 
     The outer 1% of the coordinates on each side is ignored, so a single
     misplaced unit (e.g. swapped coordinates) doesn't zoom out to Europe.
@@ -55,7 +72,7 @@ def map_view(lat: pd.Series, lon: pd.Series) -> tuple[dict, float]:
     # latitude is 1/cos(latitude) times as high as a degree of longitude
     lon_span = max(lon_max - lon_min, 0.01)
     lat_span = max(lat_max - lat_min, 0.01) / math.cos(math.radians(center["lat"]))
-    zoom = min(math.log2(MAP_WIDTH_PX * 360 / (512 * lon_span)), math.log2(MAP_HEIGHT_PX * 360 / (512 * lat_span)))
+    zoom = min(math.log2(width * 360 / (512 * lon_span)), math.log2(height * 360 / (512 * lat_span)))
     return center, max(3.0, min(zoom - 0.3, 12.0))
 
 
@@ -146,7 +163,8 @@ def map_figure(
 def map_legend(points: pd.DataFrame, total: int) -> html.Table | None:
     """Legend over the map: a row per operating status (a click hides or
     shows its trace) and the counts of the selection, all numbers
-    right-aligned in one column."""
+    right-aligned in one column. The name of a status is a toggle button,
+    for the keyboard and screen readers (pressed: its units are shown)."""
     if points.empty:
         return None
 
@@ -160,7 +178,16 @@ def map_legend(points: pd.DataFrame, total: int) -> html.Table | None:
             html.Span(
                 className="map-legend-dot", style={"backgroundColor": STATUS_COLORS.get(status, OTHER_STATUS_COLOR)}
             ),
-            status or "Ohne Status",
+            # Only the row counts the clicks, also those on the button (and
+            # Enter or Space on it), which bubble up to the row: if the
+            # button counted them too, a click would toggle twice.
+            html.Button(
+                status or "Ohne Status",
+                id={"type": "map-legend-toggle", "index": index},
+                type="button",
+                className="map-legend-toggle",
+                **{"aria-pressed": "true"},
+            ),
             int((points["status"] == status).sum()),
             # the trace of the status (after the selection marker)
             id={"type": "map-legend-status", "index": index},
@@ -301,6 +328,29 @@ dropdown_map_place = dcc.Dropdown(
     },
 )
 
+# Mode bar without the button that sends the figure to Plotly Cloud (the
+# page talks to no third party but the tile server of OpenStreetMap), with
+# German tooltips: plotly has no German locale built in, a locale script
+# would be another request.
+MAP_CONFIG = {
+    "scrollZoom": True,
+    "displaylogo": False,
+    "showSendToCloud": False,
+    "modeBarButtonsToRemove": ["select2d", "lasso2d"],
+    "locale": "de",
+    "locales": {
+        "de": {
+            "dictionary": {
+                "Download plot as a PNG": "Karte als PNG herunterladen",
+                "Pan": "Verschieben",
+                "Zoom in": "Vergrößern",
+                "Zoom out": "Verkleinern",
+                "Reset view": "Ansicht zurücksetzen",
+            }
+        }
+    },
+}
+
 MAP_LEAD = "Standorte der Anlagen aus dem Marktstammdatenregister der Bundesnetzagentur."
 CLICK_HINT = "Eine Einheit anklicken, um ihre wichtigsten Daten anzuzeigen."
 
@@ -321,6 +371,9 @@ maps_layout = dbc.Container(
         # Regionalschlüssel of a Gemeinde in another state: update_map shows it
         # when it loads the map of that state
         dcc.Store(id="map-place-target"),
+        # the selected energy source and state, with the size of the map in the
+        # browser: the input of update_map
+        dcc.Store(id="map-selection"),
         # the hint of a map with units, until the map is loaded (no shift of the map)
         html.P(CLICK_HINT, id="map-caption", className="map-caption"),
         # The details of a clicked unit are shown over the right side of the
@@ -333,11 +386,7 @@ maps_layout = dbc.Container(
                             dcc.Graph(
                                 id="map-graph",
                                 figure=map_figure(),
-                                config={
-                                    "scrollZoom": True,
-                                    "displaylogo": False,
-                                    "modeBarButtonsToRemove": ["select2d", "lasso2d"],
-                                },
+                                config=MAP_CONFIG,
                                 responsive=True,
                                 style={"height": "100%"},
                             ),
@@ -487,6 +536,27 @@ def map_caption(shown: int, total: int) -> str:
     return CLICK_HINT
 
 
+# The initial view of a map depends on its size, which only the browser
+# knows: a new selection goes to update_map with the size of the map. Only a
+# new selection loads a map, resizing the window doesn't.
+clientside_callback(
+    """
+    async function (source, state) {
+        // when the page is shown, the map may not be rendered yet
+        let map = document.querySelector(".map-container");
+        for (let i = 0; i < 20 && !map?.offsetWidth; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            map = document.querySelector(".map-container");
+        }
+        return {source, state, width: map?.offsetWidth, height: map?.offsetHeight};
+    }
+    """,
+    Output("map-selection", "data"),
+    Input("dropdown-map-source", "value"),
+    Input("dropdown-map-state", "value"),
+)
+
+
 # A new selection replaces the whole figure and closes the details of the
 # previous selection's unit; the view starts fresh, at the target Gemeinde of
 # sync_selection if there is one. The Gemeinde search is disabled while the
@@ -500,12 +570,14 @@ def map_caption(shown: int, total: int) -> str:
     Output("map-legend", "children"),
     Output("map-legend-box", "hidden"),
     Output("map-place-target", "data"),
-    Input("dropdown-map-source", "value"),
-    Input("dropdown-map-state", "value"),
+    Input("map-selection", "data"),
     State("map-place-target", "data"),
     running=[(Output("dropdown-map-place", "disabled"), True, False)],
 )
-def update_map(source, state, target):
+def update_map(selection, target):
+    if not isinstance(selection, dict):
+        raise PreventUpdate
+    source, state = selection.get("source"), selection.get("state")
     check_selection(source, state)
     place = places.find(target)
     if not place_on_map(place, state):
@@ -516,7 +588,8 @@ def update_map(source, state, target):
         logger.warning("Could not load the units of %s in %s: %s", source, state, e)
         return map_figure(), None, True, database_alert(e), None, True, None
     points = map_points(df, EnergySources(source))
-    figure = map_figure(points, map_revision(source, state, place), places.view(place) if place else None)
+    view = places.view(place) if place else map_view(points["lat"], points["lon"], *map_size(selection))
+    figure = map_figure(points, map_revision(source, state, place), view)
     legend = map_legend(points, total)
     return figure, map_caption(len(points), total), True, None, legend, legend is None, None
 
@@ -526,17 +599,22 @@ def update_map(source, state, target):
 @callback(
     Output("map-graph", "figure", allow_duplicate=True),
     Output({"type": "map-legend-status", "index": ALL}, "className"),
+    Output({"type": "map-legend-toggle", "index": ALL}, "aria-pressed"),
     Input({"type": "map-legend-status", "index": ALL}, "n_clicks"),
     State({"type": "map-legend-status", "index": ALL}, "id"),
     prevent_initial_call=True,
 )
 def toggle_statuses(clicks, ids):
-    figure, classes = Patch(), []
+    # a new legend calls this too (its rows are new inputs): nothing to toggle
+    if not any(clicks):
+        raise PreventUpdate
+    figure, classes, pressed = Patch(), [], []
     for n_clicks, legend_id in zip(clicks, ids):
         hidden = (n_clicks or 0) % 2 == 1
         figure["data"][legend_id["index"]]["visible"] = not hidden
         classes.append("map-legend-status map-legend-hidden" if hidden else "map-legend-status")
-    return figure, classes
+        pressed.append("false" if hidden else "true")
+    return figure, classes, pressed
 
 
 # the unit is looked up by its MaStR number, so the details are still found
@@ -590,6 +668,25 @@ def close_unit_details(n_clicks):
     selection["data"][0]["lon"] = []
     return True, selection, None
 
+
+# Escape closes the details like their close button, while they are shown;
+# not if it closes the list of a dropdown, which prevents its default.
+clientside_callback(
+    """
+    function (hidden) {
+        window.mastrCloseDetails ??= (event) => {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+                document.getElementById("map-unit-close")?.click();
+            }
+        };
+        document.removeEventListener("keydown", window.mastrCloseDetails);
+        if (hidden === false) {
+            document.addEventListener("keydown", window.mastrCloseDetails);
+        }
+    }
+    """,
+    Input("map-unit-panel", "hidden"),
+)
 
 # The close button disappears with the details; the focus goes back to the
 # map instead of getting lost.

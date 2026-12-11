@@ -469,7 +469,29 @@
   user-select: none;
 }
 
+/* the name of a status is a button (maps.map_legend) that looks like the
+   text of the row */
+.map-legend-toggle {
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: inherit;
+}
+
+.map-legend-toggle:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
+  border-radius: 0.15rem;
+}
+
+/* a hidden status is dimmed, but not the focus ring of its button */
 .map-legend-hidden {
+  color: rgba(var(--bs-body-color-rgb), 0.4);
+}
+
+.map-legend-hidden .map-legend-dot {
   opacity: 0.4;
 }
 
@@ -640,4 +662,68 @@ pre code.hljs {
   padding: 0;
   color: inherit;
   background-color: transparent;
+}
+
+/* The colors of the code highlighting (highlight.js, GitHub style) are made
+   for a light background: in the dark theme, the light text colors of the
+   theme, grouped as in that style. dcc.Markdown adds its style after this
+   file, hence the more specific selectors. */
+:root[data-bs-theme="dark"] code.hljs :is(
+    .hljs-doctag,
+    .hljs-keyword,
+    .hljs-template-tag,
+    .hljs-template-variable,
+    .hljs-type,
+    .hljs-variable.language_
+  ) {
+  color: var(--bs-danger-text-emphasis);
+}
+
+:root[data-bs-theme="dark"] code.hljs :is(.hljs-title, .hljs-built_in, .hljs-symbol, .hljs-bullet) {
+  color: var(--bs-warning-text-emphasis);
+}
+
+:root[data-bs-theme="dark"] code.hljs :is(
+    .hljs-attr,
+    .hljs-attribute,
+    .hljs-literal,
+    .hljs-meta,
+    .hljs-number,
+    .hljs-operator,
+    .hljs-variable,
+    .hljs-selector-attr,
+    .hljs-selector-class,
+    .hljs-selector-id,
+    .hljs-section
+  ) {
+  color: var(--bs-info-text-emphasis);
+}
+
+:root[data-bs-theme="dark"] code.hljs :is(
+    .hljs-regexp,
+    .hljs-string,
+    .hljs-name,
+    .hljs-quote,
+    .hljs-selector-tag,
+    .hljs-selector-pseudo
+  ) {
+  color: var(--bs-success-text-emphasis);
+}
+
+:root[data-bs-theme="dark"] code.hljs :is(.hljs-comment, .hljs-code, .hljs-formula) {
+  color: var(--bs-secondary-color);
+}
+
+:root[data-bs-theme="dark"] code.hljs :is(.hljs-subst, .hljs-emphasis, .hljs-strong) {
+  color: var(--bs-body-color);
+}
+
+:root[data-bs-theme="dark"] code.hljs .hljs-addition {
+  color: var(--bs-success-text-emphasis);
+  background-color: var(--bs-success-bg-subtle);
+}
+
+:root[data-bs-theme="dark"] code.hljs .hljs-deletion {
+  color: var(--bs-danger-text-emphasis);
+  background-color: var(--bs-danger-bg-subtle);
 }

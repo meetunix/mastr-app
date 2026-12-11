@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 
 import dash_bootstrap_components as dbc
-from dash import Input, Output, State, callback, clientside_callback, dcc, html
+from dash import Input, Output, State, callback, clientside_callback, html
 from requests import RequestException
 
 from .constants import DUMP_DATE_URL, IMPORT_TIMESTAMP_URL
@@ -67,7 +67,11 @@ theme_switch = html.Button(
 navbar = dbc.Navbar(
     dbc.Container(
         [
-            dbc.NavbarBrand("MaStR-App", href="/"),
+            # Counts the clicks on the brand, which closes the menu (dbc.NavbarBrand
+            # has no n_clicks); without a box of its own, so the layout stays.
+            html.Div(
+                dbc.NavbarBrand("MaStR-App", href="/"), id="navbar-brand", n_clicks=0, style={"display": "contents"}
+            ),
             html.Button(
                 html.Span(className="navbar-toggler-icon"),
                 id="navbar-toggler",
@@ -111,11 +115,6 @@ navbar = dbc.Navbar(
     className="app-navbar",
 )
 
-# description of the data (describe_data), for the start page; the navigation
-# bar shows only the date of the data, the footer the description
-data_status_store = dcc.Store(id="data-status-store")
-
-
 # The dates change once a day; they are read again after this time. A date
 # that can't be read is tried again sooner, but not with every page: an
 # unreachable server would delay every page by the timeouts.
@@ -150,9 +149,10 @@ def describe_data(dump_date: str | None, import_time: str | None) -> str:
     return ", ".join(parts) or "unbekannt"
 
 
-# checked with every page shown (see fetch_date)
+# The navigation bar shows the date of the data, with its description
+# (describe_data) on mouse over, the footer the description. Checked with
+# every page shown (see fetch_date).
 @callback(
-    Output("data-status-store", "data"),
     Output("data-status-date", "children"),
     Output("data-status", "title"),
     Output("footer-data-status", "children"),
@@ -161,10 +161,11 @@ def describe_data(dump_date: str | None, import_time: str | None) -> str:
 def refresh_data_status(pathname):
     dump_date = fetch_date(DUMP_DATE_URL, "%d.%m.%Y")
     description = describe_data(dump_date, fetch_date(IMPORT_TIMESTAMP_URL, "%d.%m.%Y um %H:%M Uhr"))
-    return description, f"Datenstand {dump_date or 'unbekannt'}", f"Datenstand: {description}", f"Stand: {description}"
+    return f"Datenstand {dump_date or 'unbekannt'}", f"Datenstand: {description}", f"Stand: {description}"
 
 
-# The menu closes when a page is chosen, also the page already shown.
+# The menu closes when a page is chosen, also the page already shown (on the
+# start page, the brand doesn't change the path).
 clientside_callback(
     """
     function (togglerClicks, pathname, ...rest) {
@@ -180,6 +181,7 @@ clientside_callback(
     Output("navbar-toggler", "aria-expanded"),
     Input("navbar-toggler", "n_clicks"),
     Input("url", "pathname"),
+    Input("navbar-brand", "n_clicks"),
     *[Input(link_id, "n_clicks") for link_id, *_ in NAV_LINKS],
     State("navbar-collapse", "is_open"),
     prevent_initial_call=True,

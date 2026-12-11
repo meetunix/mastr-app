@@ -1,9 +1,9 @@
-"""Start page: what the app offers, with a card per page, and the date of the data."""
+"""Start page: the source of the data and a card per page."""
 
 import dash_bootstrap_components as dbc
-from dash import Input, Output, clientside_callback, dcc, html
+from dash import dcc, html
 
-from .layout import icon, page_header
+from .layout import icon
 from .navigation import NAV_LINKS
 
 # description of the pages with a card, in the order of the navigation bar
@@ -42,25 +42,8 @@ def page_card(path: str, title: str, name: str, description: str) -> dbc.Col:
 
 start_div = dbc.Container(
     [
-        page_header(
-            "MaStR-App",
-            [
-                "Daten des ",
-                html.Strong("Marktstammdatenregisters"),
-                (
-                    " (MaStR) der Bundesnetzagentur durchsuchen, auf Karten ansehen und in alternativen Formaten "
-                    "herunterladen."
-                ),
-            ],
-        ),
-        dbc.Row(
-            [
-                page_card(path, label, name, PAGE_DESCRIPTIONS[path])
-                for _, path, label, name in NAV_LINKS
-                if path in PAGE_DESCRIPTIONS
-            ],
-            className="g-3 mb-4",
-        ),
+        # the title for screen readers; the page shows it in the navigation bar
+        html.H1("MaStR-App", className="visually-hidden"),
         html.P(
             [
                 "Die Daten stammen aus dem öffentlich zugänglichen ",
@@ -70,27 +53,19 @@ start_div = dbc.Container(
                     target="_blank",
                     rel="noopener noreferrer",
                 ),
-                ". ",
-                html.Span(id="start-data-status"),
-            ]
-        ),
-        html.P(
-            [
-                (
-                    "Die wichtigsten Begriffe des Marktstammdatenregisters und die Zusammenhänge zwischen den "
-                    "Tabellen der Datenbank erklärt das "
-                ),
-                dcc.Link("Glossar", href="/glossar"),
                 ".",
-            ]
+            ],
+            className="mb-4",
+        ),
+        dbc.Row(
+            [
+                page_card(path, label, name, PAGE_DESCRIPTIONS[path])
+                for _, path, label, name in NAV_LINKS
+                if path in PAGE_DESCRIPTIONS
+            ],
+            className="g-3",
         ),
     ],
     fluid=True,
     className="start-page",
-)
-
-clientside_callback(
-    """(description) => (description ? `Datenstand: ${description}.` : "")""",
-    Output("start-data-status", "children"),
-    Input("data-status-store", "data"),
 )

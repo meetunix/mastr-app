@@ -27,8 +27,13 @@ columns of the underlying CSV, independent of this configuration.
 import pandas as pd
 
 TABLE_DISPLAY_COLUMNS = {
-    # identity & dates
+    # identity & dates; the name column differs between the power and the
+    # gas units (see map_fields.NAME_COLUMNS)
     "NameStromerzeugungseinheit": "Name",
+    "NameGaserzeugungseinheit": "Name",
+    "NameGasspeicher": "Name",
+    "NameGasverbrauchsseinheit": "Name",
+    "EinheitMastrNummer": "MaStR-Nr. der Einheit",
     "DatumLetzteAktualisierung": "Letzte Aktualisierung",
     "Registrierungsdatum": "Registrierung",
     "Inbetriebnahmedatum": "Inbetriebnahme",
@@ -51,7 +56,7 @@ TABLE_DISPLAY_COLUMNS = {
     "UTM_zone": "UTM-Zone",
     "UTM_ost": "UTM-Ost",
     "UTM_nord": "UTM-Nord",
-    # wind technique
+    # wind technique, with the power of all power units
     "Hersteller": "Hersteller",
     "Typenbezeichnung": "Typenbezeichnung",
     "Nabenhoehe": "Nabenhöhe (m)",
@@ -64,6 +69,25 @@ TABLE_DISPLAY_COLUMNS = {
     "Kraftwerksnummer": "Kraftwerksnummer",
     "Nachtkennzeichnung": "Nachtkennzeichnung",
     "Rotorblattenteisungssystem": "Rotorblattenteisungssystem",
+    # technique of the other power units, in the order and with the labels
+    # of the map details (map_fields.py)
+    "NameKraftwerk": "Kraftwerk",
+    "NameKraftwerksblock": "Kraftwerksblock",
+    "Energietraeger": "Energieträger",
+    "Hauptbrennstoff": "Hauptbrennstoff",
+    "Biomasseart": "Biomasseart",
+    "Technologie": "Technologie",
+    "ArtDerWasserkraftanlage": "Art der Wasserkraftanlage",
+    "ArtDesZuflusses": "Art des Zuflusses",
+    # technique of the gas units (the exports don't state the units of the quantities)
+    "Erzeugungsleistung": "Erzeugungsleistung",
+    "Speicherart": "Speicherart",
+    "MaximalNutzbaresArbeitsgasvolumen": "Max. nutzbares Arbeitsgasvolumen",
+    "MaximaleEinspeicherleistung": "Max. Einspeicherleistung",
+    "MaximaleAusspeicherleistung": "Max. Ausspeicherleistung",
+    "DurchschnittlicherBrennwert": "Durchschnittlicher Brennwert",
+    "MaximaleGasbezugsleistung": "Max. Gasbezugsleistung",
+    "EinheitDientDerStromerzeugung": "Dient der Stromerzeugung",
     # grid
     "AnschlussAnHoechstOderHochSpannung": "Anschluss an Höchst-/Hochspannung",
     "FernsteuerbarkeitNb": "Fernsteuerbar (Netzbetreiber)",
@@ -87,6 +111,12 @@ NUMERIC_DISPLAY_COLUMNS = [
     "Rotordurchmesser",
     "Bruttoleistung",
     "Nettonennleistung",
+    "Erzeugungsleistung",
+    "MaximalNutzbaresArbeitsgasvolumen",
+    "MaximaleEinspeicherleistung",
+    "MaximaleAusspeicherleistung",
+    "DurchschnittlicherBrennwert",
+    "MaximaleGasbezugsleistung",
 ]
 
 
