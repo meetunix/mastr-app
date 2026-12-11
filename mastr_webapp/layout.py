@@ -1,5 +1,5 @@
-"""Building blocks shared by the pages: icons, the page header and the filter
-bar above tables, maps and downloads."""
+"""Building blocks shared by the pages: icons, the page header, labelled
+fields and the filter bar above tables and maps."""
 
 import dash_bootstrap_components as dbc
 from dash import html
@@ -19,27 +19,25 @@ def page_header(title: str, lead: str | list | None = None) -> html.Header:
     )
 
 
-def filter_field(label: str, control, title: str | None = None) -> dbc.Col:
-    """A labelled dropdown of a filter bar, as wide on all pages. A click on
-    the label opens the dropdown (its id is on its button). The button is
-    named by its value (aria-labelledby of dcc.Dropdown), so screen readers
-    get the label from the group around both. The title explains the field
-    on mouse over."""
+def field(label: str, control, title: str | None = None) -> html.Div:
+    """A labelled dropdown. A click on the label opens the dropdown (its id
+    is on its button). The button is named by its value (aria-labelledby of
+    dcc.Dropdown), so screen readers get the label from the group around
+    both. The title explains the field on mouse over."""
     label_id = f"{control.id}-label"
-    return dbc.Col(
-        html.Div(
-            [
-                html.Label(label, id=label_id, htmlFor=control.id, title=title, className="form-label filter-label"),
-                control,
-            ],
-            role="group",
-            **{"aria-labelledby": label_id},
-        ),
-        xs=12,
-        sm=6,
-        lg=4,
-        xxl=3,
+    return html.Div(
+        [
+            html.Label(label, id=label_id, htmlFor=control.id, title=title, className="form-label field-label"),
+            control,
+        ],
+        role="group",
+        **{"aria-labelledby": label_id},
     )
+
+
+def filter_field(label: str, control, title: str | None = None) -> dbc.Col:
+    """A field of a filter bar, as wide on all pages."""
+    return dbc.Col(field(label, control, title), xs=12, sm=6, lg=4, xxl=3)
 
 
 def filter_bar(*fields: dbc.Col) -> dbc.Row:

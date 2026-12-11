@@ -11,7 +11,7 @@ from .constants import (
     DownloadFormats,
     EnergySources,
 )
-from .layout import filter_bar, filter_field, icon, page_header
+from .layout import field, icon, page_header
 from .strings import download_format_names
 from .util import format_mib, get_download_public_url, get_download_url
 from .util_web import cached_file_size_mib
@@ -42,46 +42,50 @@ download_div = dbc.Container(
         html.Section(
             [
                 html.H2("Datenauszug eines Energieträgers", className="section-title"),
-                filter_bar(
-                    filter_field(
-                        "Energieträger",
-                        dcc.Dropdown(
-                            [es.value for es in EnergySources],
-                            value=EnergySources.WIND.value,
-                            id="dropdown-download-source",
-                            searchable=False,
-                            clearable=False,
-                        ),
-                    ),
-                    filter_field(
-                        "Gebiet",
-                        dcc.Dropdown(
-                            [{"label": v, "value": k} for k, v in WIND_ENTITES.items()],
-                            value=DEFAULT_ENTITY_VALUE,
-                            id="dropdown-download-entity",
-                            searchable=False,
-                            clearable=False,
-                        ),
-                    ),
-                    filter_field(
-                        "Format",
-                        dcc.Dropdown(
-                            [{"label": name, "value": fm.value} for fm, name in download_format_names.items()],
-                            value=DownloadFormats.CSV.value,
-                            id="dropdown-download-format",
-                            searchable=False,
-                            clearable=False,
-                        ),
-                    ),
-                ),
-                dbc.Button(
+                # the selection and its download button, one below the other in a panel
+                html.Div(
                     [
-                        icon("download"),
-                        html.Span("Herunterladen", id="button-dynamic-download-label", className="ms-2"),
+                        field(
+                            "Energieträger",
+                            dcc.Dropdown(
+                                [es.value for es in EnergySources],
+                                value=EnergySources.WIND.value,
+                                id="dropdown-download-source",
+                                searchable=False,
+                                clearable=False,
+                            ),
+                        ),
+                        field(
+                            "Gebiet",
+                            dcc.Dropdown(
+                                [{"label": v, "value": k} for k, v in WIND_ENTITES.items()],
+                                value=DEFAULT_ENTITY_VALUE,
+                                id="dropdown-download-entity",
+                                searchable=False,
+                                clearable=False,
+                            ),
+                        ),
+                        field(
+                            "Format",
+                            dcc.Dropdown(
+                                [{"label": name, "value": fm.value} for fm, name in download_format_names.items()],
+                                value=DownloadFormats.CSV.value,
+                                id="dropdown-download-format",
+                                searchable=False,
+                                clearable=False,
+                            ),
+                        ),
+                        dbc.Button(
+                            [
+                                icon("download"),
+                                html.Span("Herunterladen", id="button-dynamic-download-label", className="ms-2"),
+                            ],
+                            id="button-dynamic-download",
+                            color="primary",
+                            disabled=True,
+                        ),
                     ],
-                    id="button-dynamic-download",
-                    color="primary",
-                    disabled=True,
+                    className="form-panel",
                 ),
             ],
             className="page-section",
