@@ -15,7 +15,7 @@ PAGE_DESCRIPTIONS = {
     ),
     "/download": (
         "Komplette Datenauszüge aller zwölf Energieträger als CSV oder Parquet, kleinere auch als Excel, "
-        "und ein Datenbank-Dump mit allen Tabellen."
+        "und ein vollständiger Datenbank-Auszug mit allen Tabellen."
     ),
     "/tile-server": "Kartenkacheln (Mapbox Vector Tiles) der Anlagen für QGIS, MapLibre, OpenLayers und Leaflet.",
 }

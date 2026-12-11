@@ -1,7 +1,7 @@
 Dieses Glossar erklärt die wichtigsten Begriffe des **Marktstammdatenregisters (MaStR)**. Es zeigt vor allem, wie die
 Objekte und Tabellen der MaStR-Datenbank zusammenhängen. Die Datenbank wird täglich aus dem
 [Gesamtdatenexport](https://www.marktstammdatenregister.de/MaStR/Datendownload) der Bundesnetzagentur aufgebaut. Sie ist
-die Grundlage aller Seiten dieser App und steht auf der Seite **Downloads** als Datenbank-Dump bereit.
+die Grundlage aller Seiten dieser App und steht auf der Seite **Downloads** als vollständiger Datenbank-Auszug bereit.
 
 Die Tabellen heißen wie die Dateien des Gesamtdatenexports (z. B. `EinheitenWind`). In PostgreSQL sind Tabellen- und
 Spaltennamen kleingeschrieben (`einheitenwind`, `einheitmastrnummer`).

@@ -33,7 +33,7 @@ download_div = dbc.Container(
                     "Hier stehen Datenauszüge der Energieträger Wind, Solar, Biomasse, Wasser, "
                     "Geothermie/Grubengas/Druckentspannung, Stromspeicher, Kernkraft, Verbrennung, Gaserzeuger, "
                     "Gasspeicher, Gasverbraucher und Stromverbraucher in verschiedenen Formaten bereit, außerdem "
-                    "ein vollständiger Datenbankauszug mit "
+                    "ein vollständiger Datenbank-Auszug mit "
                 ),
                 html.Strong("allen"),
                 " Tabellen aus dem Marktstammdatenregister.",
@@ -88,14 +88,17 @@ download_div = dbc.Container(
         ),
         html.Section(
             [
-                html.H2("Datenbank-Dump", className="section-title"),
+                html.H2("Vollständiger Datenbank-Auszug", className="section-title"),
                 html.P(
                     [
-                        "Ein zstd-komprimiertes ",
+                        (
+                            "Das vollständige Marktstammdatenregister in einem alternativen Format: ein "
+                            "zstd-komprimiertes "
+                        ),
                         html.Code("pg_dump"),
                         (
-                            "-Archiv aller Tabellen aus dem Marktstammdatenregister. Zum Einspielen wird "
-                            "mindestens PostgreSQL 16 benötigt: "
+                            "-Archiv aller Tabellen. Es wird wie die Datenauszüge der Energieträger täglich neu "
+                            "erzeugt. Zum Einspielen wird mindestens PostgreSQL 16 benötigt: "
                         ),
                         html.Code("pg_restore -U mastr -d mastr --clean mastr-latest.sql"),
                         " — ein direktes Einlesen mit psql ist wegen des Binärformats nicht möglich.",
@@ -103,7 +106,7 @@ download_div = dbc.Container(
                     className="text-measure",
                 ),
                 dbc.Button(
-                    [icon("database"), html.Span("Datenbank-Dump", id="button-db-dump-label", className="ms-2")],
+                    [icon("database"), html.Span("Datenbank-Auszug", id="button-db-dump-label", className="ms-2")],
                     id="button-db-dump",
                     color="primary",
                     outline=True,
@@ -123,14 +126,15 @@ download_div = dbc.Container(
     Input("url", "pathname"),
 )
 def set_db_dump_button(pathname):
-    """The database dump button, with the file size; disabled until the
-    first pipeline run has created the dump."""
+    """The button of the database dump (the complete database extract),
+    with the file size; disabled until the first pipeline run has created
+    the dump."""
     file_size = cached_file_size_mib(MASTR_STATIC_EXPORTS_URL + DB_DUMP_FILE)
     if file_size is None:
-        return None, "Datenbank-Dump (nicht verfügbar)", True
+        return None, "Datenbank-Auszug (nicht verfügbar)", True
     return (
         MASTR_STATIC_EXPORTS_PUBLIC_URL + DB_DUMP_FILE,
-        f"Datenbank-Dump herunterladen ({format_mib(file_size)})",
+        f"Datenbank-Auszug herunterladen ({format_mib(file_size)})",
         False,
     )
 

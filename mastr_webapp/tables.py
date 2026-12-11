@@ -61,6 +61,14 @@ TABLE_STYLE = {
 }
 
 
+# Rows per page: as many as fit into the window below the top of the table,
+# at least MIN_PAGE_SIZE (on small screens, the page scrolls), at most
+# MAX_PAGE_SIZE (rendering many rows is slow).
+DEFAULT_PAGE_SIZE = 20
+MIN_PAGE_SIZE = 10
+MAX_PAGE_SIZE = 100
+
+
 def get_static_table(**props) -> DataTable:
     """Create the static table. Props override the defaults, so the callback
     can build a fully populated, fresh instance on every table switch (a fresh
@@ -81,11 +89,10 @@ def get_static_table(**props) -> DataTable:
         page_action="native",
         page_current=0,
         style_as_list_view=True,
-        page_size=20,
-        # the header and the filter row stay visible while the rows scroll
-        # within the height of the window
-        fixed_rows={"headers": True},
-        style_table={"minWidth": "100%", "maxWidth": "100%", "maxHeight": "65vh"},
+        # until the browser has set the rows that fit into the window
+        page_size=DEFAULT_PAGE_SIZE,
+        # the columns scroll horizontally within the width of the page
+        style_table={"minWidth": "100%", "maxWidth": "100%", "overflowX": "auto"},
         tooltip_delay=500,
         tooltip_duration=None,
         data=[],
@@ -96,10 +103,6 @@ def get_static_table(**props) -> DataTable:
         **TABLE_STYLE,
     )
     defaults.update(props)
-    # dash-table fails to render fixed rows without columns (the empty table
-    # of the layout and the one after a load error)
-    if not defaults["columns"]:
-        defaults["fixed_rows"] = {"headers": False}
     return DataTable(**defaults)
 
 
@@ -242,6 +245,8 @@ tables_div = dbc.Container(
         dcc.Download(id="download-static-filtered"),
         # URL, version and number of rows of the table the client has loaded
         dcc.Store(id="stored-static-table"),
+        # size of the window, set when it changes (see the rows per page)
+        dcc.Store(id="table-window-size"),
     ],
     fluid=True,
 )
@@ -373,6 +378,55 @@ clientside_callback(
     Input("static-table", "derived_virtual_indices"),
     Input("static-table", "selected_rows"),
     Input("stored-static-table", "data"),
+)
+
+
+# Rows per page: as many as fit into the window, measured in the browser
+# when a table is loaded and when the window changes its size. The first row
+# shown stays on the page shown. Until a table has been shown, the heights of
+# its rows are the ones of the styles (Lato, 0.875rem).
+clientside_callback(
+    f"""
+    function (table, windowSize, pageCurrent, pageSize) {{
+        if (!window.mastrTableResize) {{
+            let timer;
+            window.mastrTableResize = () => {{
+                clearTimeout(timer);
+                timer = setTimeout(() => {{
+                    // only on the tables page (a dcc.Store has no element)
+                    if (document.getElementById("static-table-container")) {{
+                        dash_clientside.set_props("table-window-size", {{data: [innerWidth, innerHeight]}});
+                    }}
+                }}, 150);
+            }};
+            window.addEventListener("resize", window.mastrTableResize);
+        }}
+        const container = document.getElementById("static-table-container");
+        if (!container) {{
+            return [dash_clientside.no_update, dash_clientside.no_update];
+        }}
+        const height = (selector, fallback) =>
+            container.querySelector(selector)?.getBoundingClientRect().height || fallback;
+        const scroller = container.querySelector(".dash-spreadsheet-container");
+        const scrollbar = scroller ? scroller.offsetHeight - scroller.clientHeight : 0;
+        const top = container.getBoundingClientRect().top + window.scrollY;
+        const free = innerHeight - top - height("th.dash-header", 30) - height("th.dash-filter", 30)
+            - height(".previous-next-container", 41) - scrollbar - 16;
+        const rows = Math.floor(free / height("td.dash-cell", 32));
+        const size = Math.min(Math.max(rows, {MIN_PAGE_SIZE}), {MAX_PAGE_SIZE});
+        if (size === pageSize) {{
+            return [dash_clientside.no_update, dash_clientside.no_update];
+        }}
+        const firstRow = (pageCurrent || 0) * (pageSize || size);
+        return [size, Math.floor(firstRow / size)];
+    }}
+    """,
+    Output("static-table", "page_size"),
+    Output("static-table", "page_current"),
+    Input("stored-static-table", "data"),
+    Input("table-window-size", "data"),
+    State("static-table", "page_current"),
+    State("static-table", "page_size"),
 )
 
 
